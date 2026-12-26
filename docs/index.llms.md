@@ -2,6 +2,16 @@
 
 Experimental and external contributions based on *Tidy Finance with R*. [Contribute](https://www.tidy-finance.org/support.html) your ideas!
 
+### [Free Financial Statements from the SEC: How Close Do They Get to Compustat?](posts/sec-financial-statements/index.llms.md)
+
+An open dataset of annual financial statements for 13,735 SEC filers since 2011 with Compustat variable names, and a comparison with the original
+
+Dec 26, 2026
+
+Christoph Scheuch
+
+13 min
+
 ### [The legacy pandas edition of Tidy Finance with Python (unmaintained archive)](posts/legacy-python-pandas/index.llms.md)
 
 We migrated Tidy Finance with Python from pandas to polars and merged the R and Python editions into unified chapters. For reference, this post archives the complete rendered output of the previous pandas edition. It is no longer maintained.
@@ -14,13 +24,13 @@ Christoph Scheuch, Stefan Voigt, Patrick Weiss
 
 ### [High-Frequency Market Data: lobsteR and 20 Years of SPY on Hugging Face](posts/hf-and-hugging-face/index.llms.md)
 
-Announcing lobsteR, an R package for LOBSTER high-frequency data, and seamless access to 20 years of 5-second SPY trading data via tidyfinance.
+Announcing lobsteR, an R package for LOBSTER high-frequency data, and access to almost 20 years of 5-second SPY trading data via tidyfinance.
 
 Mar 15, 2026
 
 Stefan Voigt
 
-8 min
+10 min
 
 ### [Tidy Finance migrates from SQLite to Parquet](posts/sql-legacy-version/sql-legacy-version.llms.md)
 
@@ -44,13 +54,13 @@ Alexander Pasler, Moritz Rodenkirchen
 
 ### [lobsteR package and high-frequency data](posts/hf-and-lobster/index.llms.md)
 
-Introducing the lobsteR package and tidy cleaning procedures in R for LOBSTER high-frequency data
+Introducing the lobsteR package and cleaning procedures in R and Python for LOBSTER high-frequency data
 
 Mar 15, 2025
 
 Stefan Voigt
 
-12 min
+32 min
 
 ### [Replicating Gu, Kelly & Xiu (2020)](posts/gu-kelly-xiu-replication/index.llms.md)
 

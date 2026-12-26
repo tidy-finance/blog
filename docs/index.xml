@@ -17,8 +17,20 @@
 <height>86</height>
 <width>144</width>
 </image>
-<generator>quarto-1.9.38</generator>
-<lastBuildDate>Thu, 18 Jun 2026 22:00:00 GMT</lastBuildDate>
+<generator>quarto-1.11.10</generator>
+<lastBuildDate>Fri, 25 Dec 2026 23:00:00 GMT</lastBuildDate>
+<item>
+  <title>Free Financial Statements from the SEC: How Close Do They Get to Compustat?</title>
+  <dc:creator>Christoph Scheuch</dc:creator>
+  <link>https://blog.tidy-finance.org/posts/sec-financial-statements/</link>
+  <description><![CDATA[ An open dataset of annual financial statements for 13,735 SEC filers since 2011 with Compustat variable names, and a comparison with the original ]]></description>
+  <category>Data</category>
+  <category>Replications</category>
+  <category>Python</category>
+  <guid>https://blog.tidy-finance.org/posts/sec-financial-statements/</guid>
+  <pubDate>Fri, 25 Dec 2026 23:00:00 GMT</pubDate>
+  <media:content url="https://blog.tidy-finance.org/assets/img/cover.png" medium="image" type="image/png" height="86" width="144"/>
+</item>
 <item>
   <title>The legacy pandas edition of Tidy Finance with Python (unmaintained archive)</title>
   <dc:creator>Christoph Scheuch</dc:creator>
@@ -36,7 +48,7 @@
   <title>High-Frequency Market Data: lobsteR and 20 Years of SPY on Hugging Face</title>
   <dc:creator>Stefan Voigt</dc:creator>
   <link>https://blog.tidy-finance.org/posts/hf-and-hugging-face/</link>
-  <description><![CDATA[ Announcing lobsteR, an R package for LOBSTER high-frequency data, and seamless access to 20 years of 5-second SPY trading data via tidyfinance. ]]></description>
+  <description><![CDATA[ Announcing lobsteR, an R package for LOBSTER high-frequency data, and access to almost 20 years of 5-second SPY trading data via tidyfinance. ]]></description>
   <category>R</category>
   <category>Data</category>
   <category>Market microstructure</category>
@@ -75,8 +87,9 @@
   <title>lobsteR package and high-frequency data</title>
   <dc:creator>Stefan Voigt</dc:creator>
   <link>https://blog.tidy-finance.org/posts/hf-and-lobster/</link>
-  <description><![CDATA[ Introducing the lobsteR package and tidy cleaning procedures in R for LOBSTER high-frequency data ]]></description>
+  <description><![CDATA[ Introducing the lobsteR package and cleaning procedures in R and Python for LOBSTER high-frequency data ]]></description>
   <category>R</category>
+  <category>Python</category>
   <category>Data</category>
   <category>Market microstructure</category>
   <guid>https://blog.tidy-finance.org/posts/hf-and-lobster/</guid>

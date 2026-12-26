@@ -2,6 +2,7 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/sec-financial-statements/index.html",
       "/posts/legacy-python-pandas/index.html",
       "/posts/hf-and-hugging-face/index.html",
       "/posts/sql-legacy-version/sql-legacy-version.html",

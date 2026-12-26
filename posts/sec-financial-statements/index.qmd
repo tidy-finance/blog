@@ -1,0 +1,336 @@
+---
+title: "Free Financial Statements from the SEC: How Close Do They Get to Compustat?"
+author:
+  - name: Christoph Scheuch
+    url: https://www.linkedin.com/in/christophscheuch/
+    affiliations:
+      - name: Independent
+date: "2026-12-26"
+description: An open dataset of annual financial statements for 13,735 SEC filers since 2011 with Compustat variable names, and a comparison with the original
+image: /assets/img/cover.png
+categories:
+  - Data
+  - Replications
+  - Python
+execute:
+  eval: true
+  cache: false
+---
+
+I build an open dataset of annual financial statements from SEC filings that uses Compustat variable names. It covers 13,735 firms and 90,130 firm-years from fiscal year 2011 to 2025. For non-financial firms, total assets, book equity, sales, net income, and operating cash flow are within 1% of Compustat for at least 95% of firm-years. Portfolio sorts on size, investment, and return on equity assign 99% of firm-years to the same quintile as Compustat. Items for which Compustat rearranges the reported numbers, such as the cost of goods sold, match less often. Banks, insurers, and real estate investment trusts (REITs) have fewer items, but their totals agree as well.
+
+You need neither a WRDS account nor an API key to use the data:
+
+```{python}
+#| eval: false
+import polars as pl
+
+financials = pl.read_parquet(
+  "hf://datasets/tidy-finance/financial-statements/financial_statements.parquet"
+)
+```
+
+## From SEC filings to Compustat items
+
+Firms tag each number in their annual report (10-K) with a concept such as `Revenues` or `InventoryNet`. The SEC publishes these tagged numbers in two collections: the [Financial Statement Data Sets](https://www.sec.gov/data-research/sec-markets-data/financial-statement-data-sets) contain the balance sheet, income statement, and cash flow statement, and the [Financial Statement and Notes Data Sets](https://www.sec.gov/data-research/sec-markets-data/financial-statement-notes-data-sets) add the notes. Ian Gow pointed me to these collections, and his [notes on cash flows](https://iangow.github.io/notes/cash-flows/) are a good introduction.
+
+The tags are the easy part. Firms choose among many tags for the same item, and Compustat does not simply copy what firms report. I therefore map tags to Compustat items with rules that have an accounting reason and apply to all firms:
+
+- **Debt includes leases.** Compustat adds operating and finance leases to `dltt` and `dlc`. Many firms disclose them only in the notes.
+- **Interest expense is gross.** Compustat adds back interest that firms capitalize, for instance, while they build a factory. If a firm shows only net interest, I use the net figure, as Compustat does.
+- **Equity includes redeemable preferred stock.** Firms show it between liabilities and equity.
+- **Receivables include unbilled revenue.** Firms often report it separately as a contract asset.
+- **Costs exclude depreciation.** If a firm does not show depreciation as a separate line, I subtract it from `cogs`.
+- **Operating costs exclude special items.** I compute `xopr` as sales minus operating income, depreciation, and special items such as restructuring charges.
+- **A missing line is a zero.** If the balance sheet has no line for inventory, `invt` is zero. The column `zero_items` lists these cases.
+- **Tags change.** Most firms reported their sales as `SalesRevenueNet` until a new accounting standard replaced the tag in 2018. The rules include the old tags.
+
+These rules do not fit financial firms: a bank has neither inventory nor current liabilities. For banks, `sale` is interest plus noninterest income, `ch` is cash and due from banks, and `rect` is net loans. I leave items empty if I found no rule that works, such as the debt of financial firms.
+
+Nine large firms need their own rules because of unusual statement layouts. Firms also report changes in working capital with the wrong sign, and I correct them if operating cash flow then adds up. The SEC allows everyone to [copy and distribute](https://www.sec.gov/privacy.htm#dissemination) the information on its website, so I can share the result. The dataset contains no Compustat values, and the SEC does not endorse it.
+
+The ticker comes from the cover page of each filing, so it is the ticker of that time. Firms only began to tag it between 2019 and 2021. For earlier filings, I use the name of the data file, which usually starts with the ticker. I also use the number of shares on the cover page to correct share counts that are off by a factor of a thousand or a million. The values are as first reported, so later restatements do not leak into earlier years.
+
+Two scripts create the dataset. The first one downloads 32 GB from the SEC and asks for your name and email address, which the SEC requires for automated downloads. The second one takes about two minutes on my laptop.
+
+```{.bash}
+bash download_sec_files.sh sec_files
+python prepare_sec_financials.py --zips sec_files/statements \
+  --notes-zips sec_files/notes --note-values note_values.csv \
+  --tickers sec_files/company_tickers_exchange.json
+```
+
+You find [`download_sec_files.sh`](https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/download_sec_files.sh), [`prepare_sec_financials.py`](https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/prepare_sec_financials.py), and [`note_values.csv`](https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/note_values.csv) next to this post. The last file contains 33 values that I looked up in the notes of Chevron, Coca-Cola, and Nike, together with the filing of each value.
+
+## Matching the data to Compustat
+
+The comparison requires WRDS access. I download the same items from Compustat with the usual filters.
+
+```{python}
+import os
+import polars as pl
+from dotenv import load_dotenv
+from plotnine import *
+from sqlalchemy import create_engine, URL
+
+load_dotenv()
+
+wrds = create_engine(URL.create(
+  drivername="postgresql+psycopg2",
+  username=os.getenv("WRDS_USER"),
+  password=os.getenv("WRDS_PASSWORD"),
+  host="wrds-pgdata.wharton.upenn.edu",
+  port=9737,
+  database="wrds",
+))
+```
+
+```{python}
+#| echo: false
+# Uses a local file if SEC_FINANCIALS is set, and Hugging Face otherwise
+financials = pl.read_parquet(os.getenv(
+  "SEC_FINANCIALS",
+  "hf://datasets/tidy-finance/financial-statements/financial_statements.parquet",
+))
+```
+
+```{python}
+items = [
+  "at", "act", "lct", "lt", "seq", "ch", "che", "rect", "invt", "dltt", "dlc",
+  "sale", "cogs", "xsga", "xrd", "xint", "pi", "txt", "ni", "dp", "oancf",
+  "capx", "csho",
+]
+
+compustat_query = f"""
+  SELECT f.gvkey, f.cik, f.datadate, f.fyear, f.fic, c.sic, {", ".join("f." + i for i in items)}
+  FROM comp.funda AS f
+  LEFT JOIN comp.company AS c ON f.gvkey = c.gvkey
+  WHERE f.indfmt = 'INDL' AND f.datafmt = 'STD' AND f.consol = 'C'
+    AND f.curcd = 'USD' AND f.fyear BETWEEN 2011 AND 2025
+    AND f.exchg IN (11, 12, 14)
+    AND f.at > 0 AND f.cik IS NOT NULL
+"""
+
+compustat = (
+  pl.read_database(
+    compustat_query, wrds, infer_schema_length=None,
+    schema_overrides={"gvkey": pl.String, "cik": pl.String},
+  )
+  .with_columns(
+    pl.col("cik").cast(pl.Int64),
+    pl.col("fyear", "sic").cast(pl.Int32),
+    pl.col(items).cast(pl.Float64),
+    month=pl.col("datadate").dt.strftime("%Y-%m"),
+  )
+  .with_columns(xopr=pl.sum_horizontal("cogs", "xsga"))
+  # A few firms have several records that share one SEC identifier
+  .sort("at", descending=True)
+  .unique(["cik", "month"], keep="first", maintain_order=True)
+)
+```
+
+Both sources contain the SEC's firm identifier (`cik`), so I join on `cik` and the month in which the fiscal year ends. I start with non-financial firms and exclude SIC codes from 6000 to 6999 in both sources.
+
+```{python}
+is_financial = pl.col("sic").is_between(6000, 6999).fill_null(True)
+
+def match(compustat, sec):
+  return compustat.join(
+    sec.with_columns(month=pl.col("datadate").dt.strftime("%Y-%m")),
+    on=["cik", "month"], suffix="_sec",
+  )
+
+non_financial = compustat.filter(~is_financial)
+comparison = match(non_financial, financials.filter(~is_financial))
+
+print(f"Compustat: {non_financial.height:,} firm-years, "
+      f"{non_financial['gvkey'].n_unique():,} firms")
+print(f"Matched:   {comparison.height:,} firm-years, "
+      f"{comparison['gvkey'].n_unique():,} firms")
+```
+
+The SEC data cover 72% of the firm-years. Two thirds of the missing firm-years belong to foreign firms, most of which file a 20-F or 40-F instead of a 10-K. If your sample contains only firms incorporated in the US, the coverage is 85% until 2020 and 93% afterwards. Three quarters of the missing US firm-years until 2020 precede the first 10-K of the firm in the SEC data, for example, because Compustat adds the years before an initial public offering.
+
+## How often do the items agree?
+
+For each item, I compute the share of firm-years in which the SEC value deviates by at most 1% or 5% from Compustat. A value that is missing in the SEC data counts as a disagreement.
+
+```{python}
+def agrees(item, tolerance):
+  difference = (pl.col(f"{item}_sec") - pl.col(item)).abs()
+  # 0.01 is USD 10,000 and matters only for values close to zero
+  limit = pl.max_horizontal(pl.lit(0.01), tolerance * pl.col(item).abs())
+  return (difference <= limit).fill_null(False)
+
+agreement = pl.concat([
+  comparison.filter(pl.col(item).is_not_null()).select(
+    item=pl.lit(item),
+    within=pl.lit(f"{tolerance:.0%}"),
+    share=agrees(item, tolerance).mean(),
+  ).head(1)
+  for item in items + ["xopr"] for tolerance in (0.01, 0.05)
+])
+```
+
+```{python}
+#| label: fig-agreement
+#| fig-cap: "Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat."
+#| fig-alt: "Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. Interest expense, cogs, and xsga are around 50 percent at a tolerance of 1 percent."
+#| echo: false
+order = (
+  agreement.filter(pl.col("within") == "1%").sort("share")["item"].to_list()
+)
+(
+  ggplot(
+    agreement.with_columns(item=pl.col("item").cast(pl.Enum(order))),
+    aes(x="share", y="item"),
+  )
+  + geom_line(aes(group="item"), color="#bbbbbb")
+  + geom_point(aes(color="within", shape="within"), size=2.5)
+  + scale_x_continuous(
+    labels=lambda x: [f"{v:.0%}" for v in x], limits=(0.4, 1)
+  )
+  + scale_color_manual(values=["#3B9AB2", "#F21A00"])
+  + labs(x="Share of firm-years", y="", color="Deviation of at most",
+         shape="Deviation of at most")
+  + theme_bw()
+  + theme(legend_position="bottom", figure_size=(7, 5.5))
+)
+```
+
+@fig-agreement shows three groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 95% to 98%. Items with several plausible tags or components, such as debt, inventory, and cash, agree in 85% to 93%. Research and development, interest expense, receivables, and depreciation do worse, at 70% to 79%.
+
+The third group contains items that Compustat constructs. `cogs` and `xsga` match in about half of the firm-years because Compustat reallocates costs between them. Their sum hides much of this reallocation: `xopr` is within 5% of Compustat in 82% of firm-years, compared to 69% for each of its parts.
+
+The notes are worth the extra 26 GB. Without them, the share of firm-years within 1% of Compustat falls from 87% to 80% for long-term debt and from 85% to 72% for short-term debt.
+
+```{python}
+#| label: tbl-periods
+#| tbl-cap: "Share of firm-years in which the SEC data deviate from Compustat by at most 1%, by fiscal year. The sample contains non-financial firms on NYSE, AMEX, and Nasdaq."
+#| output: asis
+#| echo: false
+period = (
+  pl.when(pl.col("fyear") <= 2017).then(pl.lit("2011 to 2017"))
+  .when(pl.col("fyear") <= 2020).then(pl.lit("2018 to 2020"))
+  .otherwise(pl.lit("2021 to 2025"))
+)
+selected = ["at", "seq", "sale", "ni", "oancf", "xrd", "rect", "dltt", "dlc"]
+by_period = (
+  comparison.group_by(period=period)
+  .agg(
+    agrees(i, 0.01).filter(pl.col(i).is_not_null()).mean().alias(i)
+    for i in selected
+  )
+  .sort("period")
+)
+print("| Fiscal years | " + " | ".join(f"`{i}`" for i in selected) + " |")
+print("|:---|" + "---:|" * len(selected))
+for name, *shares in by_period.iter_rows():
+  print(f"| {name} | " + " | ".join(f"{s:.0%}" for s in shares) + " |")
+```
+
+@tbl-periods shows that the older years are as reliable as the recent ones. Sales improve from 93% to 97%. Receivables get worse, from 77% to 65%, a decline that starts with the new standard in 2018.
+
+## Do firms end up in the same portfolio?
+
+For many applications, the rank of a firm matters more than the exact value. I sort firms into quintiles by eight common characteristics, once with each source and separately for each fiscal year, and compare the assignments.
+
+```{python}
+def characteristics(suffix=""):
+  col = lambda item: pl.col(f"{item}{suffix}")
+  return {
+    "Size (total assets)": col("at"),
+    "Book equity": col("seq"),
+    "Investment": col("at") / col("at_lag") - 1,
+    "Return on equity": col("ni") / col("seq"),
+    "Cash flow to assets": col("oancf") / col("at"),
+    "Operating profitability":
+      (col("sale") - col("xopr") - col("xint").fill_null(0)) / col("seq"),
+    "Gross profitability": (col("sale") - col("cogs")) / col("at"),
+    "Leverage": (col("dltt") + col("dlc")) / col("at"),
+  }
+
+lagged = comparison.select(
+  "gvkey", pl.col("fyear") + 1, at_lag="at", at_lag_sec="at_sec"
+)
+panel = (
+  comparison.join(lagged, on=["gvkey", "fyear"], how="left")
+  .filter((pl.col("seq") > 0) & (pl.col("seq_sec") > 0))
+)
+
+def quintile(column):
+  rank = pl.col(column).rank("ordinal").over("fyear")
+  return ((rank - 1) * 5 // pl.len().over("fyear")).cast(pl.Int64)
+
+sorts = pl.concat([
+  panel.select("fyear", compustat=value, sec=characteristics("_sec")[name])
+  .filter(pl.col("compustat").is_finite() & pl.col("sec").is_finite())
+  .with_columns(distance=(quintile("compustat") - quintile("sec")).abs())
+  .select(
+    characteristic=pl.lit(name),
+    same=(pl.col("distance") == 0).mean(),
+    neighbor=(pl.col("distance") <= 1).mean(),
+    correlation=pl.corr("compustat", "sec", method="spearman"),
+  ).head(1)
+  for name, value in characteristics().items()
+])
+```
+
+```{python}
+#| label: tbl-sorts
+#| tbl-cap: "Quintile assignments based on SEC data and Compustat. The sample contains firm-years with positive book equity in both sources. The columns report the share of firm-years in the same quintile, the share in the same or a neighboring quintile, and the rank correlation of the characteristic across the two sources."
+#| output: asis
+#| echo: false
+print("| Characteristic | Same quintile | Same or neighboring | Rank correlation |")
+print("|:---|---:|---:|---:|")
+for name, same, neighbor, correlation in sorts.iter_rows():
+  print(f"| {name} | {same:.1%} | {neighbor:.1%} | {correlation:.2f} |")
+```
+
+@tbl-sorts shows that the sorting variables of the Fama and French five-factor model that rely on accounting data hold up well. Investment and book equity assign almost all firms to the same quintile. Operating profitability agrees in 84% of firm-years, and 97% of firm-years are at most one quintile apart.
+
+Leverage is a weak spot, although 84% of firm-years stay in the same quintile. Firms use dozens of tags for their borrowings, and my rules do not catch all of them. Some manufacturers with a financing arm report debt only by segment. I add up the segments, which works for General Motors and Caterpillar in most years, but not for Paccar or for Ford before 2018. I would not use the data to study capital structure without a closer look at the debt items.
+
+## Banks, insurers, and REITs
+
+I repeat the comparison for financial firms and split them by SIC code.
+
+```{python}
+#| label: tbl-financials
+#| tbl-cap: "Share of firm-years in which the SEC data deviate from Compustat by at most 1%. The sample contains financial firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. Banks have SIC codes from 6000 to 6199, brokers from 6200 to 6299, insurers from 6300 to 6499, and REITs 6798. A dash marks items without a rule for this type of firm."
+#| output: asis
+#| echo: false
+kinds = {
+  "Banks": pl.col("sic").is_between(6000, 6199),
+  "Brokers": pl.col("sic").is_between(6200, 6299),
+  "Insurers": pl.col("sic").is_between(6300, 6499),
+  "REITs": pl.col("sic") == 6798,
+}
+rules = {
+  "at": 4, "lt": 4, "seq": 4, "ni": 4, "pi": 4, "txt": 4, "oancf": 4, "ch": 4,
+  "csho": 4, "sale": 4, "capx": ["Banks", "Brokers", "Insurers"], "rect": ["Banks"],
+  "che": ["REITs"], "xint": ["Insurers", "REITs"],
+}
+financial = match(compustat.filter(is_financial), financials.filter(is_financial))
+
+print("| Item | " + " | ".join(kinds) + " |")
+print("|:---|" + "---:|" * len(kinds))
+for item, allowed in rules.items():
+  cells = [
+    "–" if allowed != 4 and name not in allowed else
+    f"{financial.filter(rule, pl.col(item).is_not_null()).select(agrees(item, 0.01).mean()).item():.0%}"
+    for name, rule in kinds.items()
+  ]
+  print(f"| `{item}` | " + " | ".join(cells) + " |")
+```
+
+@tbl-financials shows that total assets, liabilities, equity, and net income are as reliable as for other firms. Revenues are harder: they match in about 80% of firm-years for banks and insurers, but only in 40% for REITs. A third of the REIT observations have no tag for total revenues. The dataset has no debt, depreciation, or operating costs for financial firms, because the rules above matched Compustat too rarely.
+
+## What to keep in mind
+
+- **Tickers change.** A firm can have different tickers over time, and 6% of the rows have none, mostly because the firm is not listed. For unlisted firms before 2021, the value can be an abbreviation of the firm name. Identify firms by `cik`.
+- **The history is short.** The dataset starts in fiscal year 2011, because smaller firms only had to tag their statements from June 2011. Compustat goes back to 1950.
+- **Financial firms have fewer items.** Exclude SIC codes from 6000 to 6999 and firms without a SIC code if you need the full set.
+- **Filings contain errors.** Apart from share counts and a few signs, I keep the values as reported.
+
+For teaching, prototyping, and studies of the years since 2011 that rely on size, book equity, investment, or profitability, the SEC data are a free substitute. If your results depend on debt, interest, or the split between `cogs` and `xsga`, you still need Compustat. The [dataset card](https://huggingface.co/datasets/tidy-finance/financial-statements) documents all variables.

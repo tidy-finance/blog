@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.38">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -13,10 +13,13 @@
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -40,14 +43,15 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/cookie-consent/cookie-consent.css" rel="stylesheet">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-15df67a978eff2724f248dfecb6ea2b0.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-ffe4f9f35ff50e71983a408f780a7f12.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -97,12 +101,6 @@ ul.task-list li input[type="checkbox"] {
       window['quarto-listing-loaded']();
     }
   });
-
-  window.addEventListener('hashchange',() => {
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  })
   </script>
 <script async="" src="https://www.googletagmanager.com/gtag/js?id=G-DH3KZSMJ5W"></script>
 
@@ -134,7 +132,7 @@ cookieconsent.run({
 <style>html{ scroll-behavior: smooth; }</style>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
 
 <script type="text/javascript">
 const typesetMath = (el) => {
@@ -172,11 +170,11 @@ window.Quarto = {
 <meta property="og:image:width" content="3000">
 </head>
 
-<body class="nav-fixed quarto-light">
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a href="https://www.tidy-finance.org" class="navbar-brand navbar-brand-logo">
@@ -187,8 +185,7 @@ window.Quarto = {
     <span class="navbar-title">Tidy Finance</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -209,6 +206,7 @@ window.Quarto = {
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -218,9 +216,9 @@ window.Quarto = {
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
         
-    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(14)</span></div><div class="category" data-category="RGF0YQ==">Data <span class="quarto-category-count">(10)</span></div><div class="category" data-category="ZGF0YS50YWJsZQ==">data.table <span class="quarto-category-count">(1)</span></div><div class="category" data-category="SW50ZXJlc3QlMjByYXRlcw==">Interest rates <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TWFjaGluZSUyMGxlYXJuaW5n">Machine learning <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TWFya2V0JTIwbWljcm9zdHJ1Y3R1cmU=">Market microstructure <span class="quarto-category-count">(3)</span></div><div class="category" data-category="UHl0aG9u">Python <span class="quarto-category-count">(4)</span></div><div class="category" data-category="Ug==">R <span class="quarto-category-count">(12)</span></div><div class="category" data-category="UmVwbGljYXRpb25z">Replications <span class="quarto-category-count">(3)</span></div></div></div>
+    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(15)</span></div><div class="category" data-category="RGF0YQ==">Data <span class="quarto-category-count">(11)</span></div><div class="category" data-category="ZGF0YS50YWJsZQ==">data.table <span class="quarto-category-count">(1)</span></div><div class="category" data-category="SW50ZXJlc3QlMjByYXRlcw==">Interest rates <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TWFjaGluZSUyMGxlYXJuaW5n">Machine learning <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TWFya2V0JTIwbWljcm9zdHJ1Y3R1cmU=">Market microstructure <span class="quarto-category-count">(3)</span></div><div class="category" data-category="UHl0aG9u">Python <span class="quarto-category-count">(6)</span></div><div class="category" data-category="Ug==">R <span class="quarto-category-count">(12)</span></div><div class="category" data-category="UmVwbGljYXRpb25z">Replications <span class="quarto-category-count">(4)</span></div></div></div>
 <!-- main -->
-<main class="content column-page-left" id="quarto-document-content">
+<main class="content column-page-left" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -248,10 +246,42 @@ window.Quarto = {
 
 <div class="quarto-listing quarto-listing-container-default" id="listing-listing">
 <div class="list quarto-listing-default">
-<div class="quarto-post image-right" data-index="0" data-categories="UHl0aG9uJTJDRGF0YQ==" data-listing-date-sort="1781820000000" data-listing-file-modified-sort="1789380706708" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="289">
+<div class="quarto-post image-right" data-index="0" data-categories="RGF0YSUyQ1JlcGxpY2F0aW9ucyUyQ1B5dGhvbg==" data-listing-date-sort="1798239600000" data-listing-file-modified-sort="1798321452589" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="13" data-listing-word-count-sort="2553">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/legacy-python-pandas/index.html" class="no-external">The legacy pandas edition of Tidy Finance with Python (unmaintained archive)</a>
+<a href="./posts/sec-financial-statements/index.html" class="no-external-icon">Free Financial Statements from the SEC: How Close Do They Get to Compustat?</a>
+</h3>
+<div class="listing-categories">
+
+<div class="listing-category" onclick="window.quartoListingCategory('RGF0YQ=='); return false;">Data</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('UmVwbGljYXRpb25z'); return false;">Replications</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('UHl0aG9u'); return false;">Python</div>
+
+</div>
+<div class="listing-description">
+<a href="./posts/sec-financial-statements/index.html" class="no-external-icon">
+<p>An open dataset of annual financial statements for 13,735 SEC filers since 2011 with Compustat variable names, and a comparison with the original</p>
+</a>
+</div>
+</div>
+<div class="metadata">
+<a href="./posts/sec-financial-statements/index.html" class="no-external-icon">
+<div class="listing-date">
+Dec 26, 2026
+</div>
+<div class="listing-author">
+Christoph Scheuch
+</div>
+<div class="listing-reading-time">13 min</div>
+</a>
+</div>
+</div>
+<div class="quarto-post image-right" data-index="1" data-categories="UHl0aG9uJTJDRGF0YQ==" data-listing-date-sort="1781820000000" data-listing-file-modified-sort="1798316550495" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="2" data-listing-word-count-sort="289">
+<div class="body">
+<h3 class="no-anchor listing-title">
+<a href="./posts/legacy-python-pandas/index.html" class="no-external-icon">The legacy pandas edition of Tidy Finance with Python (unmaintained archive)</a>
 </h3>
 <div class="listing-categories">
 
@@ -260,12 +290,14 @@ window.Quarto = {
 <div class="listing-category" onclick="window.quartoListingCategory('RGF0YQ=='); return false;">Data</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/legacy-python-pandas/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/legacy-python-pandas/index.html" class="no-external-icon">
 <p>We migrated Tidy Finance with Python from pandas to polars and merged the R and Python editions into unified chapters. For reference, this post archives the complete rendered output of the previous pandas edition. It is no longer maintained.</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/legacy-python-pandas/index.html" class="no-external">
+<a href="./posts/legacy-python-pandas/index.html" class="no-external-icon">
 <div class="listing-date">
 Jun 19, 2026
 </div>
@@ -276,10 +308,10 @@ Christoph Scheuch, Stefan Voigt, Patrick Weiss
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="1" data-categories="UiUyQ0RhdGElMkNNYXJrZXQlMjBtaWNyb3N0cnVjdHVyZQ==" data-listing-date-sort="1773529200000" data-listing-file-modified-sort="1789380706698" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="8" data-listing-word-count-sort="1583">
+<div class="quarto-post image-right" data-index="2" data-categories="UiUyQ0RhdGElMkNNYXJrZXQlMjBtaWNyb3N0cnVjdHVyZQ==" data-listing-date-sort="1773529200000" data-listing-file-modified-sort="1798316550491" data-listing-date-modified-sort="1795647600000" data-listing-reading-time-sort="10" data-listing-word-count-sort="1919">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/hf-and-hugging-face/index.html" class="no-external">High-Frequency Market Data: lobsteR and 20 Years of SPY on Hugging Face</a>
+<a href="./posts/hf-and-hugging-face/index.html" class="no-external-icon">High-Frequency Market Data: lobsteR and 20 Years of SPY on Hugging Face</a>
 </h3>
 <div class="listing-categories">
 
@@ -290,26 +322,28 @@ Christoph Scheuch, Stefan Voigt, Patrick Weiss
 <div class="listing-category" onclick="window.quartoListingCategory('TWFya2V0JTIwbWljcm9zdHJ1Y3R1cmU='); return false;">Market microstructure</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/hf-and-hugging-face/index.html" class="no-external">
-<p>Announcing lobsteR, an R package for LOBSTER high-frequency data, and seamless access to 20 years of 5-second SPY trading data via tidyfinance.</p>
-</a></div>
+<div class="listing-description">
+<a href="./posts/hf-and-hugging-face/index.html" class="no-external-icon">
+<p>Announcing lobsteR, an R package for LOBSTER high-frequency data, and access to almost 20 years of 5-second SPY trading data via tidyfinance.</p>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/hf-and-hugging-face/index.html" class="no-external">
+<a href="./posts/hf-and-hugging-face/index.html" class="no-external-icon">
 <div class="listing-date">
 Mar 15, 2026
 </div>
 <div class="listing-author">
 Stefan Voigt
 </div>
-<div class="listing-reading-time">8 min</div>
+<div class="listing-reading-time">10 min</div>
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="2" data-categories="RGF0YSUyQ1IlMkNQeXRob24=" data-listing-date-sort="1769986800000" data-listing-file-modified-sort="1789380706714" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="866">
+<div class="quarto-post image-right" data-index="3" data-categories="RGF0YSUyQ1IlMkNQeXRob24=" data-listing-date-sort="1769986800000" data-listing-file-modified-sort="1798316550495" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="866">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/sql-legacy-version/sql-legacy-version.html" class="no-external">Tidy Finance migrates from SQLite to Parquet</a>
+<a href="./posts/sql-legacy-version/sql-legacy-version.html" class="no-external-icon">Tidy Finance migrates from SQLite to Parquet</a>
 </h3>
 <div class="listing-categories">
 
@@ -320,12 +354,14 @@ Stefan Voigt
 <div class="listing-category" onclick="window.quartoListingCategory('UHl0aG9u'); return false;">Python</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/sql-legacy-version/sql-legacy-version.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/sql-legacy-version/sql-legacy-version.html" class="no-external-icon">
 <p>Parquet dramatically improves performance and cross-programming language consistency.</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/sql-legacy-version/sql-legacy-version.html" class="no-external">
+<a href="./posts/sql-legacy-version/sql-legacy-version.html" class="no-external-icon">
 <div class="listing-date">
 Feb 2, 2026
 </div>
@@ -336,10 +372,10 @@ Christoph Scheuch, Stefan Voigt, Patrick Weiss, Christoph Frey
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="3" data-categories="RGF0YSUyQ1I=" data-listing-date-sort="1749765600000" data-listing-file-modified-sort="1789380706704" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="21" data-listing-word-count-sort="4136">
+<div class="quarto-post image-right" data-index="4" data-categories="RGF0YSUyQ1I=" data-listing-date-sort="1749765600000" data-listing-file-modified-sort="1798316550495" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="21" data-listing-word-count-sort="4136">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/iss-shareholder-proposals/index.html" class="no-external">ISS Shareholder Proposals</a>
+<a href="./posts/iss-shareholder-proposals/index.html" class="no-external-icon">ISS Shareholder Proposals</a>
 </h3>
 <div class="listing-categories">
 
@@ -348,12 +384,14 @@ Christoph Scheuch, Stefan Voigt, Patrick Weiss, Christoph Frey
 <div class="listing-category" onclick="window.quartoListingCategory('Ug=='); return false;">R</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/iss-shareholder-proposals/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/iss-shareholder-proposals/index.html" class="no-external-icon">
 <p>Code for preparing ISS Voting Analytics data for further analysis on shareholder proposals</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/iss-shareholder-proposals/index.html" class="no-external">
+<a href="./posts/iss-shareholder-proposals/index.html" class="no-external-icon">
 <div class="listing-date">
 Jun 13, 2025
 </div>
@@ -364,40 +402,44 @@ Alexander Pasler, Moritz Rodenkirchen
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="4" data-categories="UiUyQ0RhdGElMkNNYXJrZXQlMjBtaWNyb3N0cnVjdHVyZQ==" data-listing-date-sort="1741993200000" data-listing-file-modified-sort="1789380706700" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="12" data-listing-word-count-sort="2360">
+<div class="quarto-post image-right" data-index="5" data-categories="UiUyQ1B5dGhvbiUyQ0RhdGElMkNNYXJrZXQlMjBtaWNyb3N0cnVjdHVyZQ==" data-listing-date-sort="1741993200000" data-listing-file-modified-sort="1798316550494" data-listing-date-modified-sort="1795647600000" data-listing-reading-time-sort="32" data-listing-word-count-sort="6328">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/hf-and-lobster/index.html" class="no-external">lobsteR package and high-frequency data</a>
+<a href="./posts/hf-and-lobster/index.html" class="no-external-icon">lobsteR package and high-frequency data</a>
 </h3>
 <div class="listing-categories">
 
 <div class="listing-category" onclick="window.quartoListingCategory('Ug=='); return false;">R</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('UHl0aG9u'); return false;">Python</div>
 
 <div class="listing-category" onclick="window.quartoListingCategory('RGF0YQ=='); return false;">Data</div>
 
 <div class="listing-category" onclick="window.quartoListingCategory('TWFya2V0JTIwbWljcm9zdHJ1Y3R1cmU='); return false;">Market microstructure</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/hf-and-lobster/index.html" class="no-external">
-<p>Introducing the lobsteR package and tidy cleaning procedures in R for LOBSTER high-frequency data</p>
-</a></div>
+<div class="listing-description">
+<a href="./posts/hf-and-lobster/index.html" class="no-external-icon">
+<p>Introducing the lobsteR package and cleaning procedures in R and Python for LOBSTER high-frequency data</p>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/hf-and-lobster/index.html" class="no-external">
+<a href="./posts/hf-and-lobster/index.html" class="no-external-icon">
 <div class="listing-date">
 Mar 15, 2025
 </div>
 <div class="listing-author">
 Stefan Voigt
 </div>
-<div class="listing-reading-time">12 min</div>
+<div class="listing-reading-time">32 min</div>
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="5" data-categories="UiUyQ1JlcGxpY2F0aW9ucyUyQ01hY2hpbmUlMjBsZWFybmluZw==" data-listing-date-sort="1718575200000" data-listing-file-modified-sort="1789380706694" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="20" data-listing-word-count-sort="3811">
+<div class="quarto-post image-right" data-index="6" data-categories="UiUyQ1JlcGxpY2F0aW9ucyUyQ01hY2hpbmUlMjBsZWFybmluZw==" data-listing-date-sort="1718575200000" data-listing-file-modified-sort="1798316550491" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="20" data-listing-word-count-sort="3810">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/gu-kelly-xiu-replication/index.html" class="no-external">Replicating Gu, Kelly &amp; Xiu (2020)</a>
+<a href="./posts/gu-kelly-xiu-replication/index.html" class="no-external-icon">Replicating Gu, Kelly &amp; Xiu (2020)</a>
 </h3>
 <div class="listing-categories">
 
@@ -408,12 +450,14 @@ Stefan Voigt
 <div class="listing-category" onclick="window.quartoListingCategory('TWFjaGluZSUyMGxlYXJuaW5n'); return false;">Machine learning</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/gu-kelly-xiu-replication/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/gu-kelly-xiu-replication/index.html" class="no-external-icon">
 <p>A partial replication of the paper <em>Empirical Asset Pricing via Machine Learning</em> using R.</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/gu-kelly-xiu-replication/index.html" class="no-external">
+<a href="./posts/gu-kelly-xiu-replication/index.html" class="no-external-icon">
 <div class="listing-date">
 Jun 17, 2024
 </div>
@@ -424,10 +468,10 @@ Stefan Voigt
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="6" data-categories="SW50ZXJlc3QlMjByYXRlcyUyQ1B5dGhvbg==" data-listing-date-sort="1712095200000" data-listing-file-modified-sort="1789380706674" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="10" data-listing-word-count-sort="1818">
+<div class="quarto-post image-right" data-index="7" data-categories="SW50ZXJlc3QlMjByYXRlcyUyQ1B5dGhvbg==" data-listing-date-sort="1712095200000" data-listing-file-modified-sort="1798316550489" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="10" data-listing-word-count-sort="1818">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/cir-calibration/index.html" class="no-external">CIR Model Calibration using Python</a>
+<a href="./posts/cir-calibration/index.html" class="no-external-icon">CIR Model Calibration using Python</a>
 </h3>
 <div class="listing-categories">
 
@@ -436,12 +480,14 @@ Stefan Voigt
 <div class="listing-category" onclick="window.quartoListingCategory('UHl0aG9u'); return false;">Python</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/cir-calibration/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/cir-calibration/index.html" class="no-external-icon">
 <p>Routine to calibrate the Cox-Ingersoll-Ross model</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/cir-calibration/index.html" class="no-external">
+<a href="./posts/cir-calibration/index.html" class="no-external-icon">
 <div class="listing-date">
 Apr 3, 2024
 </div>
@@ -452,10 +498,10 @@ Yuri Antonelli
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="7" data-categories="RGF0YSUyQ1IlMkNQeXRob24=" data-listing-date-sort="1710284400000" data-listing-file-modified-sort="1789380706682" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="838">
+<div class="quarto-post image-right" data-index="8" data-categories="RGF0YSUyQ1IlMkNQeXRob24=" data-listing-date-sort="1710284400000" data-listing-file-modified-sort="1798316550490" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="838">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/crsp-v2-update/index.html" class="no-external">CRSP 2.0 Update</a>
+<a href="./posts/crsp-v2-update/index.html" class="no-external-icon">CRSP 2.0 Update</a>
 </h3>
 <div class="listing-categories">
 
@@ -466,12 +512,14 @@ Yuri Antonelli
 <div class="listing-category" onclick="window.quartoListingCategory('UHl0aG9u'); return false;">Python</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/crsp-v2-update/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/crsp-v2-update/index.html" class="no-external-icon">
 <p>The highlights of the recent switch to CRSP 2.0 data</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/crsp-v2-update/index.html" class="no-external">
+<a href="./posts/crsp-v2-update/index.html" class="no-external-icon">
 <div class="listing-date">
 Mar 13, 2024
 </div>
@@ -482,10 +530,10 @@ Patrick Weiss, Christoph Scheuch, Stefan Voigt, Christoph Frey
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="8" data-categories="TWFya2V0JTIwbWljcm9zdHJ1Y3R1cmUlMkNSJTJDZGF0YS50YWJsZQ==" data-listing-date-sort="1704322800000" data-listing-file-modified-sort="1789380706747" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="76" data-listing-word-count-sort="15113">
+<div class="quarto-post image-right" data-index="9" data-categories="TWFya2V0JTIwbWljcm9zdHJ1Y3R1cmUlMkNSJTJDZGF0YS50YWJsZQ==" data-listing-date-sort="1704322800000" data-listing-file-modified-sort="1798316550497" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="76" data-listing-word-count-sort="15113">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/tidy-market-microstructure/index.html" class="no-external">Tidy Market Microstructure</a>
+<a href="./posts/tidy-market-microstructure/index.html" class="no-external-icon">Tidy Market Microstructure</a>
 </h3>
 <div class="listing-categories">
 
@@ -496,12 +544,14 @@ Patrick Weiss, Christoph Scheuch, Stefan Voigt, Christoph Frey
 <div class="listing-category" onclick="window.quartoListingCategory('ZGF0YS50YWJsZQ=='); return false;">data.table</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/tidy-market-microstructure/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/tidy-market-microstructure/index.html" class="no-external-icon">
 <p>A beginner’s guide to market quality measurement in high-frequency data using R.</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/tidy-market-microstructure/index.html" class="no-external">
+<a href="./posts/tidy-market-microstructure/index.html" class="no-external-icon">
 <div class="listing-date">
 Jan 4, 2024
 </div>
@@ -512,10 +562,10 @@ Björn Hagströmer, Niklas Landsberg
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="9" data-categories="RGF0YSUyQ1I=" data-listing-date-sort="1703199600000" data-listing-file-modified-sort="1789380707113" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="9" data-listing-word-count-sort="1792">
+<div class="quarto-post image-right" data-index="10" data-categories="RGF0YSUyQ1I=" data-listing-date-sort="1703199600000" data-listing-file-modified-sort="1798316550535" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="9" data-listing-word-count-sort="1792">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/using-duckdb-with-wrds/index.html" class="no-external">Using DuckDB with WRDS Data</a>
+<a href="./posts/using-duckdb-with-wrds/index.html" class="no-external-icon">Using DuckDB with WRDS Data</a>
 </h3>
 <div class="listing-categories">
 
@@ -524,12 +574,14 @@ Björn Hagströmer, Niklas Landsberg
 <div class="listing-category" onclick="window.quartoListingCategory('Ug=='); return false;">R</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/using-duckdb-with-wrds/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/using-duckdb-with-wrds/index.html" class="no-external-icon">
 <p>Demonstrate the power of DuckDB and dbplyr with WRDS data.</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/using-duckdb-with-wrds/index.html" class="no-external">
+<a href="./posts/using-duckdb-with-wrds/index.html" class="no-external-icon">
 <div class="listing-date">
 Dec 22, 2023
 </div>
@@ -540,10 +592,10 @@ Ian Gow
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="10" data-categories="RGF0YSUyQ1JlcGxpY2F0aW9ucyUyQ1I=" data-listing-date-sort="1696197600000" data-listing-file-modified-sort="1789380706684" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1275">
+<div class="quarto-post image-right" data-index="11" data-categories="RGF0YSUyQ1JlcGxpY2F0aW9ucyUyQ1I=" data-listing-date-sort="1696197600000" data-listing-file-modified-sort="1798316550490" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1275">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/fama-french-three-vs-five-factors/index.html" class="no-external">Comparing Fama-French Three vs Five Factors</a>
+<a href="./posts/fama-french-three-vs-five-factors/index.html" class="no-external-icon">Comparing Fama-French Three vs Five Factors</a>
 </h3>
 <div class="listing-categories">
 
@@ -554,12 +606,14 @@ Ian Gow
 <div class="listing-category" onclick="window.quartoListingCategory('Ug=='); return false;">R</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/fama-french-three-vs-five-factors/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/fama-french-three-vs-five-factors/index.html" class="no-external-icon">
 <p>An explanation for the difference in the size factors of Fama and French 3 and 5 factor data</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/fama-french-three-vs-five-factors/index.html" class="no-external">
+<a href="./posts/fama-french-three-vs-five-factors/index.html" class="no-external-icon">
 <div class="listing-date">
 Oct 2, 2023
 </div>
@@ -570,10 +624,10 @@ Christoph Scheuch
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="11" data-categories="RGF0YSUyQ1I=" data-listing-date-sort="1686693600000" data-listing-file-modified-sort="1789380706676" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="37" data-listing-word-count-sort="7302">
+<div class="quarto-post image-right" data-index="12" data-categories="RGF0YSUyQ1I=" data-listing-date-sort="1686693600000" data-listing-file-modified-sort="1798316550489" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="37" data-listing-word-count-sort="7302">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/convert-raw-trace-data/index.html" class="no-external">Convert Raw TRACE Data to a Local SQLite Database</a>
+<a href="./posts/convert-raw-trace-data/index.html" class="no-external-icon">Convert Raw TRACE Data to a Local SQLite Database</a>
 </h3>
 <div class="listing-categories">
 
@@ -582,12 +636,14 @@ Christoph Scheuch
 <div class="listing-category" onclick="window.quartoListingCategory('Ug=='); return false;">R</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/convert-raw-trace-data/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/convert-raw-trace-data/index.html" class="no-external-icon">
 <p>An R code that converts TRACE files from FINRA into a SQLite for facilitated analysis and filtering</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/convert-raw-trace-data/index.html" class="no-external">
+<a href="./posts/convert-raw-trace-data/index.html" class="no-external-icon">
 <div class="listing-date">
 Jun 14, 2023
 </div>
@@ -598,10 +654,10 @@ Kevin Riehl, Lukas Müller
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="12" data-categories="UmVwbGljYXRpb25zJTJDUg==" data-listing-date-sort="1683669600000" data-listing-file-modified-sort="1789380706710" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="38" data-listing-word-count-sort="7437">
+<div class="quarto-post image-right" data-index="13" data-categories="UmVwbGljYXRpb25zJTJDUg==" data-listing-date-sort="1683669600000" data-listing-file-modified-sort="1798316550495" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="38" data-listing-word-count-sort="7437">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/nse-portfolio-sorts/index.html" class="no-external">Non-Standard Errors in Portfolio Sorts</a>
+<a href="./posts/nse-portfolio-sorts/index.html" class="no-external-icon">Non-Standard Errors in Portfolio Sorts</a>
 </h3>
 <div class="listing-categories">
 
@@ -610,12 +666,14 @@ Kevin Riehl, Lukas Müller
 <div class="listing-category" onclick="window.quartoListingCategory('Ug=='); return false;">R</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/nse-portfolio-sorts/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/nse-portfolio-sorts/index.html" class="no-external-icon">
 <p>An all-in-one implementation of non-standard errors in portfolio sorts</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/nse-portfolio-sorts/index.html" class="no-external">
+<a href="./posts/nse-portfolio-sorts/index.html" class="no-external-icon">
 <div class="listing-date">
 May 10, 2023
 </div>
@@ -626,10 +684,10 @@ Patrick Weiss
 </a>
 </div>
 </div>
-<div class="quarto-post image-right" data-index="13" data-categories="RGF0YSUyQ1I=" data-listing-date-sort="1676415600000" data-listing-file-modified-sort="1789380706704" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1363">
+<div class="quarto-post image-right" data-index="14" data-categories="RGF0YSUyQ1I=" data-listing-date-sort="1676415600000" data-listing-file-modified-sort="1798316550495" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1363">
 <div class="body">
 <h3 class="no-anchor listing-title">
-<a href="./posts/historical-sp-500-total-return/index.html" class="no-external">Construction of a Historical S&amp;P 500 Total Return Index</a>
+<a href="./posts/historical-sp-500-total-return/index.html" class="no-external-icon">Construction of a Historical S&amp;P 500 Total Return Index</a>
 </h3>
 <div class="listing-categories">
 
@@ -638,12 +696,14 @@ Patrick Weiss
 <div class="listing-category" onclick="window.quartoListingCategory('Ug=='); return false;">R</div>
 
 </div>
-<div class="delink listing-description"><a href="./posts/historical-sp-500-total-return/index.html" class="no-external">
+<div class="listing-description">
+<a href="./posts/historical-sp-500-total-return/index.html" class="no-external-icon">
 <p>An approximation of total returns using Robert Shiller’s stock market data</p>
-</a></div>
+</a>
+</div>
 </div>
 <div class="metadata">
-<a href="./posts/historical-sp-500-total-return/index.html" class="no-external">
+<a href="./posts/historical-sp-500-total-return/index.html" class="no-external-icon">
 <div class="listing-date">
 Feb 15, 2023
 </div>
@@ -658,15 +718,10 @@ Christoph Scheuch
 <div class="listing-no-matching d-none">No matching items</div>
 </div></main> <!-- /main -->
 <div class="custom-footer">
-
   <div class="copyright">© Christoph Frey, Christoph Scheuch, Stefan Voigt &amp; Patrick Weiss</div>
-
   <a href="disclaimer.html">Disclaimer</a>
-
   <a href="#" id="open_preferences_center">Cookie Preferences</a>
-
 </div>
-
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";
@@ -741,11 +796,30 @@ Christoph Scheuch
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
         var filterRegex = new RegExp("^(?:http:|https:)\/\/www\.tidy-finance\.org");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -759,8 +833,70 @@ Christoph Scheuch
             if (link.getAttribute("rel") === null) {
               link.setAttribute("rel", "noopener");
             }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -774,6 +910,7 @@ Christoph Scheuch
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -936,44 +1073,54 @@ Christoph Scheuch
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -1071,6 +1218,9 @@ Christoph Scheuch
       }
     }
   });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script>
 </div> <!-- /content -->
 <footer class="footer">
