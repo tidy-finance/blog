@@ -21,7 +21,7 @@ The tags are the easy part. Firms choose among many tags for the same item, and 
 - **Equity includes redeemable preferred stock.** Firms show it between liabilities and equity.
 - **Receivables include unbilled revenue.** Firms often report it separately as a contract asset.
 - **Costs exclude depreciation.** If a firm does not show depreciation as a separate line, I subtract it from `cogs`.
-- **Operating costs exclude special items.** I compute `xopr` as sales minus operating income, depreciation, and special items such as restructuring charges.
+- **Operating costs exclude special items.** I compute `xopr` as sales minus operating income, depreciation, and special items such as restructuring charges. If the income statement shows no special items, I take restructuring and acquisition costs from the notes, because firms then include them in other costs.
 - **A missing line is a zero.** If the balance sheet has no line for inventory, `invt` is zero. The column `zero_items` lists these cases. Research and development is an exception: `xrd` stays empty, because Compustat has no value either in three quarters of these cases.
 - **Tags change.** Most firms reported their sales as `SalesRevenueNet` until a new accounting standard replaced the tag in 2018. The rules include the old tags.
 
@@ -152,7 +152,7 @@ Figure 1: Share of firm-years in which the SEC data deviate from Compustat by a
 
 [Figure 1](#fig-agreement) shows three groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 95% to 98%. Items with several plausible tags or components, such as debt, inventory, and cash, agree in 85% to 93%. Research and development, interest expense, receivables, and depreciation do worse, at 71% to 79%.
 
-The third group contains items that Compustat constructs. `cogs` and `xsga` match in about half of the firm-years because Compustat reallocates costs between them. Their sum hides much of this reallocation: `xopr` is within 5% of Compustat in 82% of firm-years, compared to 69% for each of its parts.
+The third group contains items that Compustat constructs. `cogs` and `xsga` match in about half of the firm-years because Compustat reallocates costs between them. Their sum hides much of this reallocation: `xopr` is within 5% of Compustat in 83% of firm-years, compared to 69% for each of its parts.
 
 The notes are worth the extra 26 GB. Without them, the share of firm-years within 1% of Compustat falls from 87% to 80% for long-term debt and from 85% to 72% for short-term debt.
 
@@ -218,7 +218,7 @@ sorts = pl.concat([
 | Investment              |         99.4% |               99.8% |             1.00 |
 | Return on equity        |         98.9% |               99.8% |             1.00 |
 | Cash flow to assets     |         99.5% |               99.9% |             1.00 |
-| Operating profitability |         84.6% |               97.0% |             0.93 |
+| Operating profitability |         85.1% |               97.1% |             0.94 |
 | Gross profitability     |         82.0% |               95.7% |             0.90 |
 | Leverage                |         83.9% |               97.1% |             0.93 |
 

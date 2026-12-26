@@ -519,6 +519,19 @@ SPECIAL_COSTS = [
   "BusinessCombinationContingentConsiderationArrangementsChangeInAmountOfContingentConsiderationLiability1",
   "ResearchAndDevelopmentInProcess",
   "ResearchAndDevelopmentAssetAcquiredOtherThanThroughBusinessCombinationWrittenOff",
+  "RestructuringCosts",
+  "RestructuringAndRelatedCostIncurredCost",
+  "RestructuringAndOtherCharges",
+  "OtherRestructuringCosts",
+  "BusinessExitCosts1",
+  "BusinessCombinationIntegrationRelatedCosts",
+  "BusinessCombinationAcquisitionAndIntegrationRelatedCosts",
+  "AcquisitionCosts",
+  "ImpairmentOfIntangibleAssetsIndefinitelivedExcludingGoodwill",
+  "ImpairmentOfLongLivedAssetsToBeDisposedOf",
+  "OtherAssetImpairmentCharges",
+  "SpecialCharges",
+  "OtherNonrecurringExpense",
 ]
 SPECIAL_GAINS = [
   "GainLossOnDispositionOfAssets1",
@@ -526,7 +539,31 @@ SPECIAL_GAINS = [
   "GainLossOnSaleOfPropertyPlantEquipment",
   "GainLossOnSaleOfBusiness",
   "GainLossRelatedToLitigationSettlement",
+  "GainLossOnSalesOfAssetsAndAssetImpairmentCharges",
+  "GainLossOnDispositionOfProperty",
+  "GainLossOnSaleOfProperties",
+  "InsuranceRecoveries",
 ]
+# If the income statement has no line for special items, other costs include those that
+# firms disclose in the notes. The largest value of each group counts
+HIDDEN_COSTS = {
+  "restructuring": [
+    "RestructuringCharges", "RestructuringCosts",
+    "RestructuringAndRelatedCostIncurredCost",
+    "RestructuringCostsAndAssetImpairmentCharges",
+    "RestructuringSettlementAndImpairmentProvisions",
+    "SeveranceCosts1", "SeveranceCosts",
+  ],
+  "acquisitions": [
+    "BusinessCombinationAcquisitionRelatedCosts",
+    "BusinessAcquisitionCostOfAcquiredEntityTransactionCosts",
+    "BusinessCombinationIntegrationRelatedCosts",
+  ],
+}
+SPECIAL_LINES = (
+  "(?i)impair|restruct|severance|acquisitionrelated|integration|mergerrelated|"
+  "litigationsettle|businessexit|specialcharge|unusual"
+)
 
 # Working capital: totals, and lines with an IncreaseDecrease tag that are none
 CHANGE_TOTALS = [
@@ -778,7 +815,9 @@ def read_statements(folder, cache):
 
 def read_notes(folder, cache, sub):
   """Extract the tags in NOTE_ITEMS and NOTE_TAGS from the notes archives."""
-  tags = concepts({k: TAGS[k] for k in NOTE_ITEMS}) | set(NOTE_TAGS)
+  tags = concepts({k: TAGS[k] for k in NOTE_ITEMS}) | set(NOTE_TAGS) | concepts(
+    {k: [tuple(v)] for k, v in HIDDEN_COSTS.items()}
+  )
   for firm in FIRM_TAGS.values():
     tags |= concepts({k: v for k, v in firm.items() if k in NOTE_ITEMS})
   tags = {t.split("[")[0] for t in tags}
@@ -1111,6 +1150,27 @@ def income_statement_lines(facts, pre):
   )
 
 
+def hidden_costs(facts, notes, pre):
+  """Restructuring and acquisition costs that are not in the income statement."""
+  shown = (
+    pre.filter(pl.col("stmt") == "IS").select("adsh", "tag").unique()
+    .join(facts, on=["adsh", "tag"])
+    .filter(
+      pl.col("tag").is_in(SPECIAL_COSTS) | pl.col("tag").str.contains(SPECIAL_LINES)
+    )
+  )
+  largest = [
+    pl.col("value").filter(pl.col("tag").is_in(tags)).max().fill_null(0)
+    .clip(lower_bound=0)
+    for tags in HIDDEN_COSTS.values()
+  ]
+  return (
+    notes.join(shown, on="adsh", how="anti")
+    .group_by("adsh").agg(hidden_costs=pl.sum_horizontal(largest))
+    .filter(pl.col("hidden_costs") > 0)
+  )
+
+
 def correct_signs(facts, tables):
   """Correct changes in working capital if operating cash flow then adds up.
 
@@ -1340,7 +1400,12 @@ def derive_items(df):
     + zero("accretion_shown"),
     sale=pl.when(has_income).then(zero("sale")).otherwise(pl.col("sale")),
     txt=pl.when(has_income).then(zero("txt")).otherwise(pl.col("txt")),
-    special=zero("special_costs") - zero("special_gains"),
+    special=zero("special_costs") - zero("special_gains") + zero("hidden_costs"),
+    note_lines=pl.concat_str(
+      "note_lines",
+      pl.when(pl.col("hidden_costs").is_not_null()).then(pl.lit("special_items")),
+      separator=",", ignore_nulls=True,
+    ),
     capx=pl.coalesce(
       "capx", pl.when(pl.col("capx_net") > 0).then(pl.col("capx_net"))
     ),
@@ -1522,6 +1587,7 @@ def main():
     map_items(facts, note_facts, filings),
     excludes_depreciation(facts),
     income_statement_lines(facts, tables["pre"]),
+    hidden_costs(facts, facts if note_facts is None else note_facts, tables["pre"]),
     cash_flow_lines(facts, tables["pre"]),
     current_asset_lines(facts, tables["pre"]),
     working_capital(facts, tables, filings),
