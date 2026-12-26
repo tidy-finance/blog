@@ -22,7 +22,7 @@ The tags are the easy part. Firms choose among many tags for the same item, and 
 - **Receivables include unbilled revenue.** Firms often report it separately as a contract asset.
 - **Costs exclude depreciation.** If a firm does not show depreciation as a separate line, I subtract it from `cogs`.
 - **Operating costs exclude special items.** I compute `xopr` as sales minus operating income, depreciation, and special items such as restructuring charges.
-- **A missing line is a zero.** If the balance sheet has no line for inventory, `invt` is zero. The column `zero_items` lists these cases.
+- **A missing line is a zero.** If the balance sheet has no line for inventory, `invt` is zero. The column `zero_items` lists these cases. Research and development is an exception: `xrd` stays empty, because Compustat has no value either in three quarters of these cases.
 - **Tags change.** Most firms reported their sales as `SalesRevenueNet` until a new accounting standard replaced the tag in 2018. The rules include the old tags.
 
 These rules do not fit financial firms: a bank has neither inventory nor current liabilities. For banks, `sale` is interest plus noninterest income, `ch` is cash and due from banks, and `rect` is net loans. I leave items empty if I found no rule that works, such as the debt of financial firms.
@@ -150,7 +150,7 @@ agreement = pl.concat([
 
 Figure 1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat.
 
-[Figure 1](#fig-agreement) shows three groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 95% to 98%. Items with several plausible tags or components, such as debt, inventory, and cash, agree in 85% to 93%. Research and development, interest expense, receivables, and depreciation do worse, at 70% to 79%.
+[Figure 1](#fig-agreement) shows three groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 95% to 98%. Items with several plausible tags or components, such as debt, inventory, and cash, agree in 85% to 93%. Research and development, interest expense, receivables, and depreciation do worse, at 71% to 79%.
 
 The third group contains items that Compustat constructs. `cogs` and `xsga` match in about half of the firm-years because Compustat reallocates costs between them. Their sum hides much of this reallocation: `xopr` is within 5% of Compustat in 82% of firm-years, compared to 69% for each of its parts.
 
@@ -158,13 +158,13 @@ The notes are worth the extra 26 GB. Without them, the share of firm-years withi
 
 | Fiscal years | `at` | `seq` | `sale` | `ni` | `oancf` | `xrd` | `rect` | `dltt` | `dlc` |
 |:-------------|-----:|------:|-------:|-----:|--------:|------:|-------:|-------:|------:|
-| 2011 to 2017 |  99% |   97% |    93% |  98% |     98% |   76% |    77% |    89% |   87% |
-| 2018 to 2020 |  99% |   97% |    96% |  98% |     99% |   79% |    71% |    85% |   83% |
-| 2021 to 2025 | 100% |   97% |    97% |  98% |     99% |   82% |    65% |    86% |   83% |
+| 2011 to 2017 |  99% |   97% |    93% |  98% |     98% |   76% |    79% |    89% |   87% |
+| 2018 to 2020 |  99% |   97% |    96% |  98% |     99% |   79% |    72% |    85% |   83% |
+| 2021 to 2025 | 100% |   97% |    97% |  98% |     99% |   82% |    66% |    86% |   83% |
 
 Table 1: Share of firm-years in which the SEC data deviate from Compustat by at most 1%, by fiscal year. The sample contains non-financial firms on NYSE, AMEX, and Nasdaq.
 
-[Table 1](#tbl-periods) shows that the older years are as reliable as the recent ones. Sales improve from 93% to 97%. Receivables get worse, from 77% to 65%, a decline that starts with the new standard in 2018.
+[Table 1](#tbl-periods) shows that the older years are as reliable as the recent ones. Sales improve from 93% to 97%. Receivables get worse, from 79% to 66%, a decline that starts with the new standard in 2018.
 
 ## Do firms end up in the same portfolio?
 
@@ -218,13 +218,13 @@ sorts = pl.concat([
 | Investment              |         99.4% |               99.8% |             1.00 |
 | Return on equity        |         98.9% |               99.8% |             1.00 |
 | Cash flow to assets     |         99.5% |               99.9% |             1.00 |
-| Operating profitability |         84.4% |               97.0% |             0.93 |
+| Operating profitability |         84.6% |               97.0% |             0.93 |
 | Gross profitability     |         82.0% |               95.7% |             0.90 |
 | Leverage                |         83.9% |               97.1% |             0.93 |
 
 Table 2: Quintile assignments based on SEC data and Compustat. The sample contains firm-years with positive book equity in both sources. The columns report the share of firm-years in the same quintile, the share in the same or a neighboring quintile, and the rank correlation of the characteristic across the two sources.
 
-[Table 2](#tbl-sorts) shows that the sorting variables of the Fama and French five-factor model that rely on accounting data hold up well. Investment and book equity assign almost all firms to the same quintile. Operating profitability agrees in 84% of firm-years, and 97% of firm-years are at most one quintile apart.
+[Table 2](#tbl-sorts) shows that the sorting variables of the Fama and French five-factor model that rely on accounting data hold up well. Investment and book equity assign almost all firms to the same quintile. Operating profitability agrees in 85% of firm-years, and 97% of firm-years are at most one quintile apart.
 
 Leverage is a weak spot, although 84% of firm-years stay in the same quintile. Firms use dozens of tags for their borrowings, and my rules do not catch all of them. Some manufacturers with a financing arm report debt only by segment. I add up the segments, which works for General Motors and Caterpillar in most years, but not for Paccar or for Ford before 2018. I would not use the data to study capital structure without a closer look at the debt items.
 
@@ -247,7 +247,7 @@ I repeat the comparison for financial firms and split them by SIC code.
 | `capx`  |   94% |     85% |      91% |     – |
 | `rect`  |   86% |       – |        – |     – |
 | `che`   |     – |       – |        – |   73% |
-| `xint`  |     – |       – |      82% |   63% |
+| `xint`  |     – |       – |      82% |   65% |
 
 Table 3: Share of firm-years in which the SEC data deviate from Compustat by at most 1%. The sample contains financial firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. Banks have SIC codes from 6000 to 6199, brokers from 6200 to 6299, insurers from 6300 to 6499, and REITs 6798. A dash marks items without a rule for this type of firm.
 

@@ -441,6 +441,9 @@ CURRENT_LINES = {
     "DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLossCurrent",
   ],
   "current_contracts": ["ContractWithCustomerAssetNet"],
+  "current_other_receivables": [
+    "OtherReceivables", "InsuranceSettlementsReceivableCurrent",
+  ],
 }
 
 # Research and development that is only disclosed in the notes is a part of the
@@ -474,6 +477,12 @@ COSTS_WITHOUT_DEPRECIATION = [
   "CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization",
   "CostOfGoodsSoldExcludingDepreciationDepletionAndAmortization",
   "CostOfServicesExcludingDepreciationDepletionAndAmortization",
+]
+
+# Interest that the income statement shows next to interest expense
+OTHER_INTEREST = [
+  "InterestExpenseRelatedParty", "AmortizationOfDebtDiscountPremium",
+  "AmortizationOfFinancingCosts", "AmortizationOfFinancingCostsAndDiscounts",
 ]
 
 # Totals and parts of depreciation and amortization in the income statement
@@ -1097,7 +1106,7 @@ def income_statement_lines(facts, pre):
     .join(total(DEPRECIATION_PARTS, "depreciation_parts"), on="adsh", how="full", coalesce=True)
     .join(total(SPECIAL_COSTS, "special_costs"), on="adsh", how="full", coalesce=True)
     .join(total(SPECIAL_GAINS, "special_gains"), on="adsh", how="full", coalesce=True)
-    .join(total(["InterestExpenseRelatedParty"], "related_interest"), on="adsh", how="full", coalesce=True)
+    .join(total(OTHER_INTEREST, "other_interest"), on="adsh", how="full", coalesce=True)
     .join(total(TAGS["accretion"], "accretion_shown"), on="adsh", how="full", coalesce=True)
   )
 
@@ -1146,6 +1155,26 @@ def correct_signs(facts, tables):
   ).select("adsh", "tag").with_columns(sign=pl.lit(-1.0))
   return facts.join(wrong, on=["adsh", "tag"], how="left").select(
     "adsh", "tag", value=pl.col("value") * pl.col("sign").fill_null(1.0)
+  )
+
+
+def cash_flow_lines(facts, pre):
+  """Amortization that the cash flow statement shows next to depreciation."""
+  lines = (
+    pre.filter(pl.col("stmt") == "CF").select("adsh", "tag").unique()
+    .join(facts, on=["adsh", "tag"])
+  )
+  parts = {
+    "cf_depreciation": [
+      "DepreciationDepletionAndAmortization", "DepreciationAndAmortization",
+      "DepreciationAmortizationAndAccretionNet",
+    ],
+    "cf_amortization": ["AmortizationOfIntangibleAssets"],
+    "cf_software": ["CapitalizedComputerSoftwareAmortization1"],
+  }
+  return lines.group_by("adsh").agg(
+    pl.col("value").filter(pl.col("tag").is_in(tags)).max().alias(name)
+    for name, tags in parts.items()
   )
 
 
@@ -1255,6 +1284,10 @@ def derive_items(df):
     pl.col("debt_long_total") + pl.col("debt_long_other")
     <= pl.coalesce("liabilities", "at") - zero("lct")
   )
+  # The total in the cash flow statement excludes amortization with its own line
+  separate = pl.when(pl.col("dpc").abs() == pl.col("cf_depreciation").abs()).then(
+    zero("cf_amortization").abs()
+  ).otherwise(0.0)
   total_debt = pl.col("debt_total") - zero("debt_short")
   df = df.with_columns(
     ni=pl.coalesce(
@@ -1264,7 +1297,7 @@ def derive_items(df):
     debt_long=pl.coalesce("debt_long", pl.when(total_debt > 0).then(total_debt))
     + pl.when(fits).then(zero("debt_long_other")).otherwise(0.0),
     # Some firms report depreciation and payments with a minus sign
-    dpc=pl.col("dpc").abs(),
+    dpc=pl.col("dpc").abs() + separate,
     depreciation_total=pl.col("depreciation_total").abs(),
     capx=pl.col("capx").abs(),
     capx_other=pl.col("capx_other").abs(),
@@ -1286,7 +1319,8 @@ def derive_items(df):
           ("oancf", "recch", "recch", pl.col("recch_other").is_null() & has_changes),
           ("oancf", "invch", "invch", has_changes),
           ("net_interest", "xint", "interest", pl.col("net_interest") >= 0),
-          ("at", "rect", "receivables", pl.col("other_receivables").is_null()),
+          ("ch", "ivst", "investments", pl.all_horizontal(pl.col("current_investments", "current_restricted", "restricted_cash").is_null())),
+          ("at", "rect", "receivables", pl.all_horizontal(pl.col("other_receivables", "current_other_receivables").is_null())),
           ("at", "invt", "invt", pl.col("contract_costs").is_null()),
           ("at", "dltt", "debt_long", pl.all_horizontal(pl.col("leases_long", "operating_leases_long", "finance_leases_long").is_null())),
           ("at", "dlc", "debt_short", pl.all_horizontal(pl.col("leases_short", "operating_leases_short", "finance_leases_short").is_null())),
@@ -1294,9 +1328,13 @@ def derive_items(df):
       ],
       separator=",", ignore_nulls=True,
     ),
-    dp=pl.when(full).then(pl.col("depreciation_total")).otherwise(pl.col("dpc"))
+    dp=pl.when(full).then(
+      pl.col("depreciation_total")
+      + pl.when(pl.col("depreciation_total") == pl.col("cf_depreciation").abs())
+      .then(zero("cf_amortization").abs()).otherwise(0.0)
+    ).otherwise(pl.col("dpc"))
     + zero("accretion"),
-    dpc=pl.col("dpc") + zero("amortization"),
+    dpc=pl.col("dpc") + zero("amortization") + zero("cf_software"),
     depreciation_shown=pl.when(full).then(pl.col("depreciation_total"))
     .otherwise(zero("depreciation_total") + zero("depreciation_parts"))
     + zero("accretion_shown"),
@@ -1348,7 +1386,7 @@ def derive_items(df):
     oiadp=pl.col("sale") - pl.col("xopr") - zero("dp"),
     xint=pl.coalesce(
       pl.col("interest").abs(), pl.max_horizontal(-pl.col("net_interest"), pl.lit(0.0))
-    ) + zero("related_interest") + zero("lease_interest") + zero("capitalized_interest"),
+    ) + zero("other_interest") + zero("lease_interest") + zero("capitalized_interest"),
     idit=pl.coalesce(
       "idit", "idit_other", pl.when(pl.col("net_interest") > 0).then(pl.col("net_interest"))
     ),
@@ -1359,7 +1397,8 @@ def derive_items(df):
     invch=pl.when(has_changes | pl.col("invch").is_not_null()).then(-zero("invch")),
     apalch=sum_if_any("apalch", "apalch_other"),
     restricted_cash=pl.coalesce("current_restricted", "restricted_cash"),
-    rect=zero("receivables") + zero("other_receivables") + zero("current_contracts"),
+    rect=zero("receivables") + zero("other_receivables") + zero("current_contracts")
+    + zero("current_other_receivables"),
     invt=zero("invt") + zero("contract_costs"),
     seq=pl.coalesce("equity", pl.col("equity_nci") - zero("minority_interest"))
     + zero("temporary_equity"),
@@ -1378,6 +1417,8 @@ def derive_items(df):
     ivst=sum_if_any("investments", "current_investments", "restricted_cash"),
   ).with_columns(
     che=pl.coalesce(pl.col("ch") + zero("ivst"), "cash_and_investments"),
+    # Firms with cash but without a line for investments have none
+    ivst=pl.when(pl.col("ch").is_not_null()).then(zero("ivst")).otherwise(pl.col("ivst")),
     lt=pl.coalesce(
       "liabilities",
       # Clipping keeps missing values, and liabilities include current liabilities
@@ -1481,6 +1522,7 @@ def main():
     map_items(facts, note_facts, filings),
     excludes_depreciation(facts),
     income_statement_lines(facts, tables["pre"]),
+    cash_flow_lines(facts, tables["pre"]),
     current_asset_lines(facts, tables["pre"]),
     working_capital(facts, tables, filings),
     shares_outstanding(tables["num"]),
