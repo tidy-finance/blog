@@ -17,7 +17,7 @@ execute:
   cache: false
 ---
 
-I build an open dataset of annual financial statements from SEC filings that uses Compustat variable names. It covers 13,735 firms and 90,130 firm-years from fiscal year 2011 to 2025. For non-financial firms, total assets, book equity, sales, net income, and operating cash flow are within 1% of Compustat for at least 95% of firm-years. Portfolio sorts on size, investment, and return on equity assign 99% of firm-years to the same quintile as Compustat. Items for which Compustat rearranges the reported numbers, such as the cost of goods sold, match less often. Banks, insurers, and real estate investment trusts (REITs) have fewer items, but their totals agree as well.
+I build an open dataset of annual financial statements from SEC filings that uses Compustat variable names. It covers 13,735 firms and 90,130 firm-years from fiscal year 2011 to 2025. For non-financial firms, total assets, book equity, sales, net income, and operating cash flow are within 1% of Compustat for at least 96% of firm-years. Portfolio sorts on size, investment, and return on equity assign 99% of firm-years to the same quintile as Compustat. Items for which Compustat rearranges the reported numbers, such as the cost of goods sold, match less often. Banks, insurers, and real estate investment trusts (REITs) have fewer items, but their totals agree as well.
 
 You need neither a WRDS account nor an API key to use the data:
 
@@ -36,14 +36,19 @@ Firms tag each number in their annual report (10-K) with a concept such as `Reve
 
 The tags are the easy part. Firms choose among many tags for the same item, and Compustat does not simply copy what firms report. I therefore map tags to Compustat items with rules that have an accounting reason and apply to all firms:
 
-- **Debt includes leases.** Compustat adds operating and finance leases to `dltt` and `dlc`. Many firms disclose them only in the notes.
-- **Interest expense is gross.** Compustat adds back interest that firms capitalize, for instance, while they build a factory. If a firm shows only net interest, I use the net figure, as Compustat does.
+- **Debt includes leases.** Compustat adds operating and finance leases to `dltt` and `dlc`. Many firms disclose them only in the notes. If the notes say that a line for debt already includes the finance leases, I do not add them again.
+- **Interest expense is gross.** Compustat adds back interest that firms capitalize, for instance, while they build a factory. If a firm shows only net interest, I add back its interest income where the firm discloses it.
 - **Equity includes redeemable preferred stock.** Firms show it between liabilities and equity.
+- **Shares exclude treasury stock.** Some firms tag the shares they issued instead of the shares outstanding, so I subtract the shares they bought back.
 - **Receivables include unbilled revenue.** Firms often report it separately as a contract asset.
 - **Costs exclude depreciation.** If a firm does not show depreciation as a separate line, I subtract it from `cogs`.
-- **Operating costs exclude special items.** I compute `xopr` as sales minus operating income, depreciation, and special items such as restructuring charges. If the income statement shows no special items, I take restructuring and acquisition costs from the notes, because firms then include them in other costs.
+- **Operating costs exclude special items.** I compute `xopr` as sales minus operating income, depreciation, and special items such as restructuring charges. Special items only count if they are above operating income in the income statement. If the income statement shows no special items, I take restructuring and acquisition costs from the notes, because firms then include them in other costs.
+- **Some costs stay together.** If a firm has neither sales nor a line for the cost of sales, all its operating costs are `xsga`. If a firm with sales only shows research and general costs, as many biotech firms do, all of them are `cogs`, and `xsga` is empty.
 - **A missing line is a zero.** If the balance sheet has no line for inventory, `invt` is zero. The column `zero_items` lists these cases. Research and development is an exception: `xrd` stays empty, because Compustat has no value either in three quarters of these cases.
 - **Tags change.** Most firms reported their sales as `SalesRevenueNet` until a new accounting standard replaced the tag in 2018. The rules include the old tags.
+- **No list of tags is complete.** Firms use hundreds of tags for receivables, inventories, debt, and special items, and many invent their own. I therefore also search the tags for words such as `receivable` or `debt` and add up the lines I find in the relevant part of the statement.
+
+Rules can fit by chance if one tries many of them. I found many of these rules, among them the search for words, by looking at the mismatches of one half of the firms. I only kept them if they also improved the match for the other half.
 
 These rules do not fit financial firms: a bank has neither inventory nor current liabilities. For banks, `sale` is interest plus noninterest income, `ch` is cash and due from banks, and `rect` is net loans. I leave items empty if I found no rule that works, such as the debt of financial firms.
 
@@ -175,7 +180,7 @@ agreement = pl.concat([
 ```{python}
 #| label: fig-agreement
 #| fig-cap: "Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat."
-#| fig-alt: "Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. Interest expense, cogs, and xsga are around 50 percent at a tolerance of 1 percent."
+#| fig-alt: "Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is around 60 percent and xsga around 50 percent."
 #| echo: false
 order = (
   agreement.filter(pl.col("within") == "1%").sort("share")["item"].to_list()
@@ -198,11 +203,11 @@ order = (
 )
 ```
 
-@fig-agreement shows three groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 95% to 98%. Items with several plausible tags or components, such as debt, inventory, and cash, agree in 85% to 93%. Research and development, interest expense, receivables, and depreciation do worse, at 71% to 79%.
+@fig-agreement shows three groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 96% to 98%. Items with several plausible tags or components, such as debt, inventory, and cash, agree in 89% to 95%. Research and development, interest expense, receivables, and depreciation do worse, at 76% to 79%.
 
-The third group contains items that Compustat constructs. `cogs` and `xsga` match in about half of the firm-years because Compustat reallocates costs between them. Their sum hides much of this reallocation: `xopr` is within 5% of Compustat in 83% of firm-years, compared to 69% for each of its parts.
+The third group contains items that Compustat constructs. `cogs` matches in 61% and `xsga` in 50% of firm-years because Compustat reallocates costs between them. Their sum hides much of this reallocation: `xopr` is within 5% of Compustat in 86% of firm-years, compared to 75% for `cogs` and 70% for `xsga`.
 
-The notes are worth the extra 26 GB. Without them, the share of firm-years within 1% of Compustat falls from 87% to 80% for long-term debt and from 85% to 72% for short-term debt.
+The notes are worth the extra 26 GB. Without them, the share of firm-years within 1% of Compustat falls from 91% to 84% for long-term debt and from 89% to 75% for short-term debt.
 
 ```{python}
 #| label: tbl-periods
@@ -229,7 +234,7 @@ for name, *shares in by_period.iter_rows():
   print(f"| {name} | " + " | ".join(f"{s:.0%}" for s in shares) + " |")
 ```
 
-@tbl-periods shows that the older years are as reliable as the recent ones. Sales improve from 93% to 97%. Receivables get worse, from 79% to 66%, a decline that starts with the new standard in 2018.
+@tbl-periods shows that the older years are as reliable as the recent ones. Sales improve from 95% to 98%. Receivables get worse, from 85% to 72%, a decline that starts with the new standard in 2018.
 
 ## Do firms end up in the same portfolio?
 
@@ -287,9 +292,9 @@ for name, same, neighbor, correlation in sorts.iter_rows():
   print(f"| {name} | {same:.1%} | {neighbor:.1%} | {correlation:.2f} |")
 ```
 
-@tbl-sorts shows that the sorting variables of the Fama and French five-factor model that rely on accounting data hold up well. Investment and book equity assign almost all firms to the same quintile. Operating profitability agrees in 85% of firm-years, and 97% of firm-years are at most one quintile apart.
+@tbl-sorts shows that the sorting variables of the Fama and French five-factor model that rely on accounting data hold up well. Investment and book equity assign almost all firms to the same quintile. Operating profitability agrees in 88% of firm-years, and 98% of firm-years are at most one quintile apart. Gross profitability is the weakest characteristic at 84%, because it depends on the split between `cogs` and `xsga`.
 
-Leverage is a weak spot, although 84% of firm-years stay in the same quintile. Firms use dozens of tags for their borrowings, and my rules do not catch all of them. Some manufacturers with a financing arm report debt only by segment. I add up the segments, which works for General Motors and Caterpillar in most years, but not for Paccar or for Ford before 2018. I would not use the data to study capital structure without a closer look at the debt items.
+Leverage puts 91% of firm-years in the same quintile, but debt still needs some care. My rules do not catch all borrowings. Some manufacturers with a financing arm report debt only by segment. I add up the segments, which works for General Motors and Caterpillar in most years, but not for Paccar or for Ford before 2018. I would not use the data to study capital structure without a closer look at the debt items.
 
 ## Banks, insurers, and REITs
 

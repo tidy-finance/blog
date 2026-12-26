@@ -18,18 +18,29 @@ Notes Data Sets add leases, capitalized interest, and other disclosures.
 Main definitions, which follow Compustat:
   dp      Depreciation and amortization in the income statement, if shown there
   dpc     Depreciation and amortization in the cash flow statement
-  xopr    Operating costs before depreciation and special items
-  cogs    Excludes depreciation and amortization
-  xsga    Includes research and development, and exploration expenses
+  sale    Costs plus operating income, or the largest line with revenues, if a firm
+          uses none of the usual tags
+  xopr    Operating costs before depreciation and special items, which are lines
+          above operating income such as impairments or restructuring costs
+  cogs    Excludes depreciation and amortization. Holds all operating costs of firms
+          that only show research and general costs
+  xsga    Includes research and development, and exploration expenses. Holds all
+          operating costs of firms without sales
   oiadp   Operating income before special items: sale - xopr - dp
   xint    Gross interest expense, i.e., including capitalized interest, or net
-          interest expense if a firm shows no gross figure
+          interest expense plus interest income if a firm shows no gross figure
   che     Includes current restricted cash
   dltt    Includes operating and finance leases, as does dlc
+  dlc     Debt due in the next 12 months, if a firm has no line for current debt
   rect    Includes revenue that is not billed yet
+  csho    Excludes treasury stock
   seq     Includes redeemable preferred stock
   tic     Ticker on the cover page of the filing, or else the current ticker
   recch, invch, apalch, aoloch: positive values increase cash flow
+
+Firms use hundreds of tags, among them their own. For receivables, inventories, debt,
+changes in working capital, and special items, the script therefore also searches for
+words in the tags, see LINE_WORDS, CHANGE_WORDS, and SPECIAL_WORDS.
 
 Banks, brokers, insurers, and REITs (SIC codes 6000 to 6999) only have the items in
 FINANCIAL_ITEMS. For banks, sale is interest plus noninterest income, ch is cash and
@@ -45,6 +56,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import polars as pl
+
+
+def concepts_of(choices):
+  """Return the set of tags in a list of tags and tuples of tags."""
+  return {p for c in choices for p in (c if isinstance(c, tuple) else (c,))}
+
 
 # Lines of short-term debt that firms show next to the usual ones
 SHORT_DEBT_LINES = [
@@ -81,6 +98,8 @@ TAGS = {
     "OilAndGasRevenue", "OilAndGasSalesRevenue", "RevenueMineralSales",
     "ContractsRevenue", "HealthCareOrganizationRevenue", "ElectricUtilityRevenue",
   ],
+  "costs_and_expenses": ["CostsAndExpenses"],
+  "operating_expenses": ["OperatingExpenses"],
   "cogs_reported": [
     "CostOfRevenue",
     "CostOfGoodsAndServicesSold",
@@ -105,6 +124,11 @@ TAGS = {
       "TechnologyAndInfrastructureExpense",
     ),
   ],
+  "sga_total": ["SellingGeneralAndAdministrativeExpense"],
+  "selling": [(
+    "SellingAndMarketingExpense", "MarketingAndAdvertisingExpense", "MarketingExpense",
+    "SellingExpense",
+  )],
   "rd": [
     # First, because some firms use the general tag for acquired R&D
     "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost",
@@ -130,15 +154,32 @@ TAGS = {
     "InterestAndDebtExpense",
     "InterestExpenseOther",
     "InterestExpenseOperating",
+    "FinancingInterestExpense",
+    "InterestExpenseBorrowings",
+    "InterestExpenseLongTermDebt",
+  ],
+  # All interest of a period, whether it is an expense or capitalized
+  "interest_incurred": [
+    # Home builders add interest to their inventory
+    "RealEstateInventoryCapitalizedInterestCostsIncurred",
+    "InterestCostsIncurred",
   ],
   # Interest income minus interest expense, if a firm shows no gross figures
   "net_interest": ["InterestIncomeExpenseNet", "InterestIncomeExpenseNonoperatingNet"],
   "lease_interest": ["FinanceLeaseAndFinancingObligationInterestExpense"],
-  "capitalized_interest": ["InterestCostsCapitalized", "InterestPaidCapitalized"],
+  "capitalized_interest": [
+    "InterestCostsCapitalized", "InterestPaidCapitalized",
+    "InterestCostsCapitalizedAdjustment", "InterestCostsIncurredCapitalized",
+    # Utilities
+    "PublicUtilitiesAllowanceForFundsUsedDuringConstructionCapitalizedInterest",
+  ],
   "idit": [
     "InvestmentIncomeInterest",
     "InvestmentIncomeInterestAndDividend",
     "InterestIncomeOther",
+    "InterestIncome", "InterestAndDividendIncomeOperating",
+    "OtherInterestAndDividendIncome", "InterestAndDividendIncomeSecuritiesOther",
+    "NonoperatingInterestIncome",
   ],
   # Tags that can include other income, and therefore only count in the statements
   "idit_other": [
@@ -181,7 +222,14 @@ TAGS = {
     "CapitalizedContractCostAmortization",
     "OperatingLeaseRightOfUseAssetAmortizationExpense",
     "FinanceLeaseRightOfUseAssetAmortization",
+    "AmortizationOfDeferredCharges", "OtherAmortizationOfDeferredCharges",
+    "AmortizationOfDeferredSalesCommissions",
+    "OperatingLeaseRightOfUseAssetAmortization", "AmortizationOfRightOfUseAssets",
+    "AmortizationOfLeasedAsset", "ExplorationAbandonmentAndImpairmentExpense",
   )],
+  "depreciation": ["Depreciation"],
+  "intangibles_amortization": ["AmortizationOfIntangibleAssets"],
+  "adjusted_amortization": ["AdjustmentForAmortization"],
   "accretion": ["AssetRetirementObligationAccretionExpense"],
   "dpc": [
     "DepreciationDepletionAndAmortization",
@@ -190,12 +238,14 @@ TAGS = {
     "DepreciationAmortizationAndOther",
     "DepreciationAmortizationAndImpairment",
     "DepreciationDepletionAndAmortizationIncludingDiscontinuedOperationDepreciationandAmortization",
-    ("OtherDepreciationAndAmortization", "AdjustmentForAmortization"),
+    (
+      "Depreciation", "AmortizationOfIntangibleAssets", "OtherDepreciationAndAmortization",
+      "AdjustmentForAmortization",
+    ),
     (
       "DepreciationAndImpairmentOnDispositionOfPropertyAndEquipment",
       "AmortizationAndImpairmentOfIntangibleAssets",
     ),
-    ("Depreciation", "AmortizationOfIntangibleAssets"),
     "UtilitiesOperatingExpenseDepreciationAndAmortization",
     "CostOfGoodsAndServicesSoldDepreciationAndAmortization",
   ],
@@ -208,6 +258,7 @@ TAGS = {
       "PaymentsToAcquireOtherPropertyPlantAndEquipment",
       "PaymentsToAcquireMachineryAndEquipment",
     ),
+    "PaymentsToAcquireWaterAndWasteWaterSystems",
     "PaymentsToAcquireOtherProductiveAssets",
     "PaymentsForCapitalExpenditures",
   ],
@@ -219,6 +270,8 @@ TAGS = {
     "PaymentsToExploreAndDevelopOilAndGasProperties",
     "PaymentsToAcquireOilAndGasPropertyAndEquipment",
     "PaymentsToAcquireOilAndGasProperty",
+    "PaymentsForConstructionInProcess", "PaymentsForFlightEquipment",
+    "PaymentsForNuclearFuel",
   )],
   "oancf": [
     "NetCashProvidedByUsedInOperatingActivities",
@@ -277,11 +330,13 @@ TAGS = {
     "DueFromAffiliateCurrent",
     "OilAndGasJointInterestBillingReceivablesCurrent",
     # Revenue that is not billed yet
-    "ContractWithCustomerAssetNetCurrent",
     "UnbilledReceivablesCurrent",
     "UnbilledContractsReceivable",
     "ReceivablesLongTermContractsOrPrograms",
   )],
+  "contract_asset": ["ContractWithCustomerAssetNetCurrent"],
+  "interest_receivable": ["InterestReceivableCurrent"],
+  "other_current_assets": ["OtherAssetsCurrent", "PrepaidExpenseAndOtherAssetsCurrent"],
   "invt": [
     "InventoryNet",
     "InventoryFinishedGoodsNetOfReserves",
@@ -302,16 +357,23 @@ TAGS = {
     "CostsInExcessOfBillingsOnUncompletedContractsOrProgramsExpectedToBeCollectedWithinOneYear",
     "CostsInExcessOfBillingsOnUncompletedContractsOrPrograms",
   ],
-  "equity": ["StockholdersEquity", "PartnersCapital", "MembersEquity"],
+  "equity": [
+    "StockholdersEquity", "PartnersCapital", "MembersEquity", "MembersCapital",
+    "PartnersCapitalAttributableToParent",
+  ],
   "equity_nci": [
     "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
     "PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest",
   ],
-  "minority_interest": ["MinorityInterest"],
+  "minority_interest": [
+    "MinorityInterest", "PartnersCapitalAttributableToNoncontrollingInterest",
+  ],
   # Redeemable preferred stock, which Compustat counts as equity
   "temporary_equity": [
     "TemporaryEquityCarryingAmountAttributableToParent",
     "TemporaryEquityValueExcludingAdditionalPaidInCapital",
+    "RedeemableNoncontrollingInterestEquityPreferredCarryingAmount",
+    "TemporaryEquityCarryingAmount",
   ],
   "redeemable_interest": ["RedeemableNoncontrollingInterestEquityCarryingAmount"],
   "debt_long": [
@@ -343,6 +405,7 @@ TAGS = {
     ),
     "LineOfCredit",
   ],
+  "debt_maturities": ["LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths"],
   # Total debt of firms that do not separate current liabilities
   "debt_total": ["DebtAndCapitalLeaseObligations"],
   # Lines that firms show next to these totals
@@ -437,13 +500,63 @@ CURRENT_LINES = {
   "current_investments": [
     "AvailableForSaleSecuritiesDebtSecurities", "EquitySecuritiesFvNi", "Investments",
     "AvailableForSaleSecurities", "AvailableForSaleSecuritiesEquitySecuritiesCurrent",
-    "CertificatesOfDepositAtCarryingValue",
+    "CertificatesOfDepositAtCarryingValue", "TimeDepositsAtCarryingValue",
+    "DebtSecuritiesCurrent", "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
     "DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLossCurrent",
   ],
   "current_contracts": ["ContractWithCustomerAssetNet"],
   "current_other_receivables": [
     "OtherReceivables", "InsuranceSettlementsReceivableCurrent",
   ],
+}
+
+DEBT_WORDS = (
+  "debt|borrowing|notespayable|notepayable|loan|lineofcredit|linesofcredit|creditfacility|"
+  "revolv|seniornote|convertiblenote|mortgage|bondspayable|debenture|commercialpaper|"
+  "financingobligation|capitallease|financelease|leaseliabilit|leaseobligation|floorplan|"
+  "saleoffutureroyalt|overdraft|termnote|obligationsunder|leasefinancing|marginaccount|^notes"
+)
+NO_DEBT_WORDS = (
+  "deferredtax|issuancecost|unamortized|heldforsale|discontinued|receivable|accountspayable|"
+  "accrued|interestpayable|derivative|warrant|discount|premium|allowance|assetretire|"
+  "servicing|deposits|taxe|otherthanlongtermdebt|capitalization|equity"
+)
+# Lines of the balance sheet by the words in their tags. Each entry has the words to
+# search for, words that rule out a line, and the part of the balance sheet
+LINE_WORDS = {
+  "receivable_lines": (
+    "receivable|unbilled|contractwithcustomerasset|contractasset|duefrom",
+    "allowance|writeoff|heldforsale|noncurrent|longterm|payable|investmentin|deferred|"
+    "prepaid|inventor|cash|commodity|derivative",
+    "current assets",
+  ),
+  "inventory_lines": (
+    "inventor|materials.{0,5}supplies|^supplies|spareparts|leachpad|stockpile|merchandise|"
+    "rentalitemsinservice",
+    "noncurrent|longterm|heldforsale|prepaid|receivable|deferred|payable|advance|deposit|"
+    "accrued|reserve$",
+    "current assets",
+  ),
+  "debt_short_lines": (DEBT_WORDS, NO_DEBT_WORDS + "|noncurrent$", "current liabilities"),
+  "debt_long_lines": (DEBT_WORDS, NO_DEBT_WORDS, "noncurrent liabilities"),
+}
+# Changes in working capital in the cash flow statement, which only count if none of
+# the tags above is there. Lines that also hold prepaid expenses or other items are a
+# part of aoloch
+CHANGE_WORDS = {
+  "recch_lines": (
+    "receivable|unbilled|contractwithcustomerasset|duefrom",
+    "payable|tax|inventor|prepaid|noncurrent|other.{0,9}assets|contractwithcustomerliabilit",
+  ),
+  "invch_lines": (
+    "inventor|materialsandsupplies",
+    "receivable|payable|noncurrent|prepaid|deferred|equipment|other.{0,9}assets|andother$",
+  ),
+  "apalch_lines": (
+    "payable|accrued|accrual",
+    "receivable|tax|inventor|prepaid|deferred|unearned|deposits|noncurrent|"
+    "other.{0,18}liabilit",
+  ),
 }
 
 # Research and development that is only disclosed in the notes is a part of the
@@ -455,19 +568,35 @@ TAGS["rd_in_costs"] = TAGS["rd"]
 # repeat items with rounding or a different scope.
 NOTE_ITEMS = [
   "receivables", "debt_short", "interest", "capitalized_interest", "idit",
-  "restricted_cash", "rd_in_costs",
+  "restricted_cash", "rd_in_costs", "invt", "txt", "net_interest", "interest_incurred",
+  "depreciation", "intangibles_amortization", "contract_asset", "interest_receivable",
+  "debt_maturities",
   "leases_long", "leases_short", "operating_leases_long",
   "operating_leases_short", "finance_leases_long", "finance_leases_short",
+]
+# These items only replace others under certain conditions, see derive_items
+CONDITIONAL_NOTES = [
+  "net_interest", "interest_incurred", "depreciation", "intangibles_amortization",
+  "debt_maturities",
 ]
 NOTE_TAGS = ["IncomeTaxesReceivable"]
 # In the notes, these tags often are a part of the debt or the whole credit facility
 NOT_IN_NOTES = [
   "LineOfCredit", "AccountsReceivableGrossCurrent", "AccountsAndNotesReceivableNet",
   *SHORT_DEBT_LINES,
+  # Parts of inventory
+  *(concepts_of(TAGS["invt"]) - {"InventoryNet"}),
 ]
+# Tags that name the line of the balance sheet that includes finance leases
+LEASE_LOCATIONS = {
+  "FinanceLeaseLiabilityCurrentStatementOfFinancialPositionExtensibleList": "short_lease_in_debt",
+  "FinanceLeaseLiabilityNoncurrentStatementOfFinancialPositionExtensibleList": "long_lease_in_debt",
+}
 # Upper limits for values from the notes, which sometimes have wrong units
 NOTE_LIMITS = {
-  "receivables": "act", "restricted_cash": "act",
+  "receivables": "act", "restricted_cash": "act", "invt": "act",
+  # Firms include them in other current assets if the balance sheet has no line
+  "contract_asset": "other_current_assets", "interest_receivable": "other_current_assets",
   "debt_short": "lct", "leases_short": "lct", "operating_leases_short": "lct",
   "finance_leases_short": "lct", "leases_long": "liabilities",
   "operating_leases_long": "liabilities", "finance_leases_long": "liabilities",
@@ -543,7 +672,23 @@ SPECIAL_GAINS = [
   "GainLossOnDispositionOfProperty",
   "GainLossOnSaleOfProperties",
   "InsuranceRecoveries",
+  "GainLossOnDispositionOfIntangibleAssets",
+  "GainLossOnTerminationOfLease",
+  # Mostly gains and losses that are not a part of the business
+  "OtherOperatingIncomeExpenseNet",
+  "IncomeLossFromEquityMethodInvestments",
 ]
+# Firms also use their own tags for special items
+SPECIAL_WORDS = (
+  "impair|restruct|severance|acquisitionrelated|integration|merger|transactioncost|"
+  "litigation|settlement|exitcost|closure|specialcharge|unusual|reorganization|strategic|"
+  "gainonsale|gainlosson|lossonsale|lossondispos|contingentconsideration|separationcost|"
+  "spinoff|casualty|terminationfee|writeoff|writedown"
+)
+NO_SPECIAL_WORDS = (
+  "amortiz|depreciat|total|expensesand|before|excluding|inventor|loanloss|doubtful|"
+  "derivative|revenue|commodity|hedg|foreigncurrency|investment|securities"
+)
 # If the income statement has no line for special items, other costs include those that
 # firms disclose in the notes. The largest value of each group counts
 HIDDEN_COSTS = {
@@ -716,12 +861,7 @@ DEBT_PARTS = (
 
 def concepts(tags):
   """Return the set of all tags used in a dictionary such as TAGS."""
-  return {
-    part
-    for choices in tags.values()
-    for choice in choices
-    for part in (choice if isinstance(choice, tuple) else (choice,))
-  }
+  return set().union(*map(concepts_of, tags.values()))
 
 
 def scan(path):
@@ -852,9 +992,9 @@ def read_notes(folder, cache, sub):
 
 
 def read_cover_pages(folder, cache, sub):
-  """Extract trading symbols and share counts of the cover pages."""
+  """Extract trading symbols, share counts, and the location of finance leases."""
   texts = ["TradingSymbol", "Security12bTitle"]
-  filings = sub.lazy().select("adsh")
+  filings = sub.lazy().select("adsh", "period")
 
   def extract(path):
     target = cache / f"{path.stem.removesuffix('_notes')}_cover.parquet"
@@ -863,8 +1003,9 @@ def read_cover_pages(folder, cache, sub):
     with tempfile.TemporaryDirectory(dir=cache) as tmp:
       unpack(path, ["num.tsv", "txt.tsv"], tmp)
       parts = [
-        scan(f"{tmp}/{name}.tsv").filter(pl.col("tag").is_in(tags))
-        .join(filings, on="adsh", how="semi")
+        scan(f"{tmp}/{name}.tsv").filter(pl.col("tag").is_in(tags + list(LEASE_LOCATIONS)))
+        .join(filings, on="adsh")
+        .filter(~pl.col("tag").is_in(list(LEASE_LOCATIONS)) | (pl.col("ddate") == pl.col("period")))
         .select("adsh", "tag", "dimh", "value").collect(engine="streaming")
         for name, tags in (("num", ["EntityCommonStockSharesOutstanding"]), ("txt", texts))
       ]
@@ -872,6 +1013,23 @@ def read_cover_pages(folder, cache, sub):
 
   for_each(extract, folder, "*_notes.zip")
   return pl.concat([pl.read_parquet(p) for p in sorted(cache.glob("*_cover.parquet"))]).unique()
+
+
+def lease_locations(cover):
+  """Finance leases that are a part of a line for debt, according to the notes."""
+  line = pl.col("value").str.extract(r"(\w+)\W*$")
+  return (
+    cover.filter(pl.col("tag").is_in(list(LEASE_LOCATIONS)))
+    .with_columns(
+      name=pl.col("tag").replace_strict(LEASE_LOCATIONS),
+      in_debt=line.str.contains("(?i)debt|borrow|notespayable|loan"),
+    )
+    .group_by("adsh").agg(
+      pl.when((pl.col("name") == name).any())
+      .then(pl.col("in_debt").filter(pl.col("name") == name).any()).alias(name)
+      for name in LEASE_LOCATIONS.values()
+    )
+  )
 
 
 def cover_tickers(cover):
@@ -924,6 +1082,20 @@ def cover_shares(cover):
 
 def correct_shares(df):
   """Correct units of thousands or millions, and fill missing share counts."""
+  distance = lambda c: (pl.col(c) / pl.col("cover_shares")).log().abs()
+  is_issued = (pl.col("csho") / pl.col("issued") - 1).abs() < 0.001
+  same = ((pl.col("reported_shares") / pl.col("issued") - 1).abs() < 0.001).fill_null(False)
+  # The statement of equity often shows the shares issued, which include treasury stock
+  use_net = is_issued & (pl.col("net_shares") > 0) & (
+    ~same | (distance("net_shares") < distance("issued"))
+  )
+  df = df.with_columns(
+    csho=pl.when(use_net.fill_null(False)).then(pl.col("net_shares")).otherwise(pl.col("csho"))
+  )
+  df = df.with_columns(
+    csho=pl.when((distance("reported_shares") + 0.02 < distance("csho")).fill_null(False))
+    .then(pl.col("reported_shares")).otherwise(pl.col("csho"))
+  )
   thousands = (pl.col("csho") / pl.col("cover_shares")).log(1000)
   power = thousands.round()
   wrong_unit = (power != 0) & ((thousands - power).abs() < 0.1)
@@ -1083,6 +1255,12 @@ def map_items(facts, notes, filings):
   if notes is not None:
     extra = widen(notes, NOTE_TAGS)
     wide = wide.join(extra, on="adsh", how="left", suffix="_notes")
+    # They must fit into other current assets
+    other = pick(wide.columns, TAGS["other_current_assets"]).fill_null(0)
+    wide = wide.with_columns(
+      pl.when(pl.col(f"{tag}_notes") <= other).then(pl.col(f"{tag}_notes")).alias(f"{tag}_notes")
+      for tag in NOTE_TAGS if f"{tag}_notes" in wide.columns
+    )
     for tag in NOTE_TAGS:
       if f"{tag}_notes" in wide.columns:
         wide = wide.with_columns(pl.coalesce(tag, f"{tag}_notes").alias(tag))
@@ -1096,7 +1274,10 @@ def map_items(facts, notes, filings):
       if t in wide.columns and pl.Series([t]).str.contains(includes)[0]
     ]
     columns[f"{item}_has_leases"] = pl.any_horizontal(pl.col(lease_tags).is_not_null())
-  items = wide.select("adsh", **columns)
+  columns["shows_debt_current"] = pl.col("DebtCurrent").is_not_null()
+  items = wide.select("adsh", **columns).with_columns(
+    pl.col("other_current_assets").fill_null(0)
+  )
   if notes is None:
     return items.with_columns(note_lines=pl.lit(None, pl.String))
   both = pl.concat([facts, notes.filter(~pl.col("tag").is_in(NOT_IN_NOTES))])
@@ -1110,7 +1291,7 @@ def map_items(facts, notes, filings):
   )
   from_notes = [
     pl.when(pl.col(k).is_null() & pl.col(f"{k}_notes").is_not_null()).then(pl.lit(k))
-    for k in NOTE_ITEMS
+    for k in NOTE_ITEMS if k not in CONDITIONAL_NOTES
   ]
   return (
     items.with_columns(note_lines=pl.concat_str(from_notes, separator=",", ignore_nulls=True))
@@ -1139,12 +1320,31 @@ def income_statement_lines(facts, pre):
       lines.filter(pl.col("tag").is_in(tags)).group_by("adsh")
       .agg(pl.col("value").sum().alias(name))
     )
+  order = pre.filter(pl.col("stmt") == "IS").group_by("adsh", "tag").agg(pl.col("line").min())
+  end = order.filter(pl.col("tag") == "OperatingIncomeLoss").select("adsh", end="line")
+  # Lines below operating income are not a part of operating costs
+  operating = (
+    lines.join(order, on=["adsh", "tag"]).join(end, on="adsh", how="left")
+    .filter((pl.col("line") < pl.col("end")).fill_null(True))
+  )
+  cost = pl.col("tag").is_in(SPECIAL_COSTS)
+  gain = pl.col("tag").is_in(SPECIAL_GAINS)
+  other = (
+    pl.col("tag").str.contains(f"(?i){SPECIAL_WORDS}")
+    & ~pl.col("tag").str.contains(f"(?i){NO_SPECIAL_WORDS}") & ~cost & ~gain
+    # Without a line for operating income, only the lists count
+    & pl.col("end").is_not_null()
+  )
+  other_gain = other & pl.col("tag").str.contains("(?i)gain|recover|income")
+  special = operating.group_by("adsh").agg(
+    special_costs=pl.col("value").filter(cost | (other & ~other_gain)).sum(),
+    special_gains=pl.col("value").filter(gain | other_gain).sum(),
+  )
   wide = widen(lines, DEPRECIATION_TOTALS)
   return (
     wide.select("adsh", depreciation_total=pick(wide.columns, DEPRECIATION_TOTALS))
     .join(total(DEPRECIATION_PARTS, "depreciation_parts"), on="adsh", how="full", coalesce=True)
-    .join(total(SPECIAL_COSTS, "special_costs"), on="adsh", how="full", coalesce=True)
-    .join(total(SPECIAL_GAINS, "special_gains"), on="adsh", how="full", coalesce=True)
+    .join(special, on="adsh", how="full", coalesce=True)
     .join(total(OTHER_INTEREST, "other_interest"), on="adsh", how="full", coalesce=True)
     .join(total(TAGS["accretion"], "accretion_shown"), on="adsh", how="full", coalesce=True)
   )
@@ -1233,8 +1433,88 @@ def cash_flow_lines(facts, pre):
     "cf_software": ["CapitalizedComputerSoftwareAmortization1"],
   }
   return lines.group_by("adsh").agg(
-    pl.col("value").filter(pl.col("tag").is_in(tags)).max().alias(name)
-    for name, tags in parts.items()
+    *(
+      pl.col("value").filter(pl.col("tag").is_in(tags)).max().alias(name)
+      for name, tags in parts.items()
+    ),
+    cf_only_total=~pl.col("tag").eq("Depreciation").any(),
+  )
+
+
+def balance_sheet_lines(facts, pre):
+  """Sum the lines of the balance sheet whose tags contain the words in LINE_WORDS."""
+  lines = (
+    pre.filter(pl.col("stmt") == "BS")
+    .sort("adsh", "line", "tag").unique(["adsh", "tag"], keep="first", maintain_order=True)
+    .join(facts.filter(pl.col("value") != 0), on=["adsh", "tag"])
+  )
+  first = lambda *tags: pl.col("line").filter(pl.col("tag").is_in(tags)).min()
+  totals = lines.group_by("adsh").agg(
+    current_assets=first("AssetsCurrent"), assets=first("Assets"),
+    current_liabilities=first("LiabilitiesCurrent"),
+    end=pl.coalesce(
+      first("Liabilities"),
+      first(
+        "StockholdersEquity", "CommonStockValue", "PreferredStockValue",
+        "AdditionalPaidInCapital", "CommitmentsAndContingencies",
+        "LiabilitiesAndStockholdersEquity",
+      ),
+    ),
+  )
+  line = pl.col("line")
+  parts = {
+    "current assets": line < pl.col("current_assets"),
+    "current liabilities": line.is_between("assets", "current_liabilities", closed="none"),
+    "noncurrent liabilities": line.is_between("current_liabilities", "end", closed="none"),
+  }
+  lines = lines.join(totals, on="adsh")
+  out = totals.select("adsh")
+  for name, (words, excluded, part) in LINE_WORDS.items():
+    total = pl.col("value").sum().over("adsh")
+    found = (
+      lines.filter(
+        parts[part]
+        & pl.col("tag").str.contains(f"(?i){words}")
+        & ~pl.col("tag").str.contains(f"(?i){excluded}")
+      )
+      # Subtotals equal the sum of the other lines
+      .filter(
+        (pl.len().over("adsh") <= 2)
+        | ((2 * pl.col("value") - total).abs() > 0.002 * pl.col("value").abs())
+      )
+      .group_by("adsh").agg(pl.col("value").sum().alias(name))
+    )
+    out = out.join(found, on="adsh", how="left")
+  return out
+
+
+def change_lines(facts, pre):
+  """Sum the changes in working capital whose tags contain the words in CHANGE_WORDS."""
+  lines = (
+    pre.filter((pl.col("stmt") == "CF") & pl.col("tag").str.contains("(?i)^increasedecrease"))
+    .select("adsh", "tag").unique().join(facts, on=["adsh", "tag"])
+  )
+  found = lambda words, excluded: (
+    pl.col("tag").str.contains(f"(?i){words}") & ~pl.col("tag").str.contains(f"(?i){excluded}")
+  )
+  return lines.group_by("adsh").agg(
+    pl.when(found(*words).any()).then(pl.col("value").filter(found(*words)).sum()).alias(name)
+    for name, words in CHANGE_WORDS.items()
+  )
+
+
+def revenue_lines(facts, pre):
+  """Largest line with revenues in the income statement, for firms with an unusual tag."""
+  return (
+    pre.filter(
+      (pl.col("stmt") == "IS")
+      & pl.col("tag").str.contains("(?i)revenue|sales")
+      & ~pl.col("tag").str.contains(
+        "(?i)cost|expense|gain|proceeds|deferred|marketing|tax|securities"
+      )
+    )
+    .select("adsh", "tag").unique().join(facts, on=["adsh", "tag"])
+    .group_by("adsh").agg(revenue_line=pl.col("value").max())
   )
 
 
@@ -1248,11 +1528,19 @@ def current_asset_lines(facts, pre):
     lines.join(total, on="adsh").filter(pl.col("line") < pl.col("total"))
     .join(facts, on=["adsh", "tag"])
   )
-  return values.group_by("adsh").agg(
+  current = values.group_by("adsh").agg(
     pl.when(pl.col("tag").is_in(tags).any())
     .then(pl.col("value").filter(pl.col("tag").is_in(tags)).sum()).alias(name)
     for name, tags in CURRENT_LINES.items()
   )
+  # Without a total for current assets, restricted cash usually follows cash
+  unclassified = (
+    lines.join(total, on="adsh", how="anti")
+    .filter(pl.col("tag").is_in(CURRENT_LINES["current_restricted"] + TAGS["restricted_cash"]))
+    .join(facts, on=["adsh", "tag"])
+    .group_by("adsh").agg(unclassified_restricted=pl.col("value").max())
+  )
+  return current.join(unclassified, on="adsh", how="full", coalesce=True)
 
 
 def working_capital(facts, tables, filings):
@@ -1321,13 +1609,11 @@ def shares_outstanding(num):
     .unique(["adsh", "tag"], keep="first", maintain_order=True),
     ["CommonStockSharesIssued", "TreasuryStockCommonShares", "TreasuryStockShares"],
   )
+  issued = pl.col("CommonStockSharesIssued")
+  treasury = pl.coalesce("TreasuryStockCommonShares", "TreasuryStockShares")
   return out.join(stock, on="adsh", how="left").select(
-    "adsh",
-    csho=pl.coalesce(
-      "total", "reported", "classes",
-      pl.col("CommonStockSharesIssued")
-      - pl.coalesce("TreasuryStockCommonShares", "TreasuryStockShares"),
-    ),
+    "adsh", issued=issued, reported_shares="reported", net_shares=issued - treasury,
+    csho=pl.coalesce("total", "reported", "classes", issued - treasury),
   )
 
 
@@ -1349,7 +1635,68 @@ def derive_items(df):
     zero("cf_amortization").abs()
   ).otherwise(0.0)
   total_debt = pl.col("debt_total") - zero("debt_short")
+  from_notes = lambda c: pl.col("note_lines").fill_null("").str.split(",").list.contains(c)
+  # The words in LINE_WORDS only find receivables that the balance sheet shows
+  shown_receivables = sum(
+    pl.when(~from_notes(c)).then(zero(c)).otherwise(0.0)
+    for c in ("contract_asset", "interest_receivable")
+  )
+  near = lambda a, b: ((a - b).abs() <= 0.0015 * b.abs()).fill_null(False)
+  # Depreciation and amortization, if a firm shows no total
+  parts = pl.col("depreciation").abs() + pl.coalesce(
+    "intangibles_amortization", "adjusted_amortization", pl.lit(0.0)
+  ).abs()
+  no_total = pl.col("cf_depreciation").is_null() & pl.col("depreciation_total").is_null()
+  # The total of the cash flow statement can include some amortization of financing costs
+  only_cash_flow = (
+    pl.col("depreciation_total").is_null() & pl.col("intangibles_amortization").is_not_null()
+    & pl.col("cf_only_total").fill_null(False)
+    & (parts / pl.col("cf_depreciation").abs()).is_between(0.9, 0.998)
+  )
+  # Without a line for sales: costs plus operating income, or the largest revenues
+  implied_sale = pl.col("costs_and_expenses") + pl.col("operating_income")
+  no_sale = zero("sale") == 0
+  # Equity income is already a part of pretax income if income after taxes adds up without it
+  after_tax = pl.coalesce("profit", "ni") + zero("txt") - zero("discontinued")
+  pretax = pl.col("pi_without_equity_income")
+  included = near(pretax, after_tax) & ~near(pretax + zero("equity_income"), after_tax)
+  # Finance leases from the notes that are already a part of debt
+  in_short_debt = pl.coalesce(
+    "short_lease_in_debt", pl.when(pl.col("shows_debt_current")).then(pl.lit(True))
+  ).fill_null(False) & from_notes("finance_leases_short")
+  in_long_debt = (
+    pl.col("long_lease_in_debt").fill_null(False) & from_notes("finance_leases_long")
+  )
+  has_split = pl.col("cogs_reported").is_not_null() | pl.col("xopr").is_null()
+  all_xsga = ~has_split & (pl.col("sale") == 0)
+  # Firms that only show research and general costs, such as biotech firms
+  all_cogs = ~has_split & (pl.col("sale") > 0) & pl.col("rd").is_not_null() & (
+    pl.col("sga_total").is_null() & pl.col("selling").is_null()
+  )
+  no_short_debt = pl.all_horizontal(
+    pl.col(
+      "debt_short", "debt_short_lines", "leases_short", "operating_leases_short",
+      "finance_leases_short",
+    ).is_null()
+  )
   df = df.with_columns(
+    sale=pl.when(~no_sale).then(pl.col("sale"))
+    .when(implied_sale > 0.001 * pl.col("costs_and_expenses").abs()).then(implied_sale)
+    .otherwise(pl.coalesce("revenue_line", "sale")),
+    equity_income=pl.when(~included).then(pl.col("equity_income")),
+    finance_leases_short=pl.when(~in_short_debt).then(pl.col("finance_leases_short")),
+    finance_leases_long=pl.when(~in_long_debt).then(pl.col("finance_leases_long")),
+    debt_short=pl.when(no_short_debt).then(pl.col("debt_maturities")).otherwise(pl.col("debt_short")),
+    dp_parts=pl.when((no_total & pl.col("depreciation").is_not_null()) | only_cash_flow)
+    .then(parts),
+    restricted_cash=pl.coalesce("unclassified_restricted", "restricted_cash"),
+    note_lines=pl.concat_str(
+      "note_lines",
+      pl.when(no_short_debt & pl.col("debt_maturities").is_not_null())
+      .then(pl.lit("debt_maturities")),
+      separator=",", ignore_nulls=True,
+    ),
+  ).with_columns(
     ni=pl.coalesce(
       "ni", pl.col("ni_common") + zero("preferred_dividends"),
       pl.col("profit") - zero("profit_nci"),
@@ -1376,19 +1723,19 @@ def derive_items(df):
           ("ni", "sale", "sale", pl.lit(True)),
           ("ni", "txt", "txt", pl.lit(True)),
           ("oancf", "capx", "capx", pl.col("capx_other").is_null() & ~(pl.col("capx_net").fill_null(0) > 0)),
-          ("oancf", "recch", "recch", pl.col("recch_other").is_null() & has_changes),
-          ("oancf", "invch", "invch", has_changes),
+          ("oancf", "recch", "recch", has_changes & pl.all_horizontal(pl.col("recch_other", "recch_lines").is_null())),
+          ("oancf", "invch", "invch", pl.col("invch_lines").is_null() & has_changes),
           ("net_interest", "xint", "interest", pl.col("net_interest") >= 0),
           ("ch", "ivst", "investments", pl.all_horizontal(pl.col("current_investments", "current_restricted", "restricted_cash").is_null())),
-          ("at", "rect", "receivables", pl.all_horizontal(pl.col("other_receivables", "current_other_receivables").is_null())),
-          ("at", "invt", "invt", pl.col("contract_costs").is_null()),
-          ("at", "dltt", "debt_long", pl.all_horizontal(pl.col("leases_long", "operating_leases_long", "finance_leases_long").is_null())),
-          ("at", "dlc", "debt_short", pl.all_horizontal(pl.col("leases_short", "operating_leases_short", "finance_leases_short").is_null())),
+          ("at", "rect", "receivables", pl.all_horizontal(pl.col("other_receivables", "current_other_receivables", "contract_asset", "interest_receivable", "receivable_lines").is_null())),
+          ("at", "invt", "invt", pl.all_horizontal(pl.col("contract_costs", "inventory_lines").is_null())),
+          ("at", "dltt", "debt_long", pl.all_horizontal(pl.col("leases_long", "operating_leases_long", "finance_leases_long", "debt_long_lines").is_null())),
+          ("at", "dlc", "debt_short", pl.all_horizontal(pl.col("leases_short", "operating_leases_short", "finance_leases_short", "debt_short_lines").is_null())),
         ]
       ],
       separator=",", ignore_nulls=True,
     ),
-    dp=pl.when(full).then(
+    dp=pl.when(pl.col("dp_parts").is_not_null()).then(pl.col("dp_parts")).when(full).then(
       pl.col("depreciation_total")
       + pl.when(pl.col("depreciation_total") == pl.col("cf_depreciation").abs())
       .then(zero("cf_amortization").abs()).otherwise(0.0)
@@ -1416,7 +1763,12 @@ def derive_items(df):
       pl.col("pi_without_equity_income") + zero("equity_income"),
       pl.coalesce("profit", "ni") + pl.col("txt") - zero("discontinued"),
     ),
-    xsga=sum_if_any("xsga_reported", "rd", "exploration"),
+    xsga=pl.coalesce(
+      sum_if_any("xsga_reported", "rd", "exploration"),
+      # All operating expenses if a firm shows no other details
+      pl.when(pl.col("cogs_reported") > 0)
+      .then(pl.col("operating_expenses") - pl.col("depreciation_shown") - pl.col("special")),
+    ),
     xopr=pl.col("sale") - pl.col("operating_income") - zero("dp") - pl.col("special"),
     # Depreciation that is not a separate line is a part of other costs
     hidden=pl.when(~pl.col("cogs_without_dp").fill_null(False))
@@ -1440,6 +1792,12 @@ def derive_items(df):
       pl.col("cogs") + pl.col("xsga"),
     ),
   ).with_columns(
+    # Compustat does not split these costs: they are xsga without sales, and cogs with sales
+    cogs=pl.when(all_xsga).then(0.0).when(all_cogs).then(pl.col("xopr"))
+    .otherwise(pl.col("cogs")),
+    xsga=pl.when(all_xsga).then(pl.col("xopr")).when(all_cogs).then(None)
+    .otherwise(pl.col("xsga")),
+  ).with_columns(
     # Firms without a line for costs: other operating costs, if there are any
     cogs=pl.coalesce(
       "cogs",
@@ -1449,22 +1807,36 @@ def derive_items(df):
     xsga=pl.when(pl.col("cogs").is_null())
     .then(pl.min_horizontal("xsga", "xopr")).otherwise(pl.col("xsga")),
     oiadp=pl.col("sale") - pl.col("xopr") - zero("dp"),
-    xint=pl.coalesce(
-      pl.col("interest").abs(), pl.max_horizontal(-pl.col("net_interest"), pl.lit(0.0))
-    ) + zero("other_interest") + zero("lease_interest") + zero("capitalized_interest"),
+    xint=pl.max_horizontal(
+      pl.coalesce(
+        pl.col("interest").abs(),
+        # Net interest expense plus interest income, if the notes disclose the latter
+        pl.max_horizontal(
+          pl.when(pl.col("net_interest") < 0).then(zero("idit").clip(lower_bound=0))
+          .otherwise(0.0) - pl.col("net_interest"),
+          pl.lit(0.0),
+        ),
+      ) + zero("other_interest") + zero("lease_interest") + zero("capitalized_interest").abs(),
+      "interest_incurred",
+    ),
     idit=pl.coalesce(
       "idit", "idit_other", pl.when(pl.col("net_interest") > 0).then(pl.col("net_interest"))
     ),
     capx=pl.when(has_cash_flow).then(zero("capx") + zero("capx_other"))
     .otherwise(sum_if_any("capx", "capx_other")),
-    recch=pl.when(has_changes | pl.col("recch").is_not_null() | pl.col("recch_other").is_not_null())
-    .then(-(zero("recch") + zero("recch_other"))),
-    invch=pl.when(has_changes | pl.col("invch").is_not_null()).then(-zero("invch")),
-    apalch=sum_if_any("apalch", "apalch_other"),
+    recch=-pl.coalesce(
+      sum_if_any("recch", "recch_other"), "recch_lines", pl.when(has_changes).then(0.0)
+    ),
+    invch=-pl.coalesce("invch", "invch_lines", pl.when(has_changes).then(0.0)),
+    apalch=pl.coalesce(sum_if_any("apalch", "apalch_other"), "apalch_lines"),
     restricted_cash=pl.coalesce("current_restricted", "restricted_cash"),
-    rect=zero("receivables") + zero("other_receivables") + zero("current_contracts")
-    + zero("current_other_receivables"),
-    invt=zero("invt") + zero("contract_costs"),
+    # The list of tags or the words in the tags, whichever finds more
+    rect=pl.max_horizontal(
+      zero("receivables") + zero("other_receivables") + zero("current_contracts")
+      + zero("current_other_receivables") + shown_receivables,
+      zero("receivable_lines"),
+    ) + zero("contract_asset") + zero("interest_receivable") - shown_receivables,
+    invt=pl.max_horizontal(zero("invt") + zero("contract_costs"), zero("inventory_lines")),
     seq=pl.coalesce("equity", pl.col("equity_nci") - zero("minority_interest"))
     + zero("temporary_equity"),
     **{
@@ -1478,6 +1850,20 @@ def derive_items(df):
         ("dlc", "debt_short", "leases_short", "operating_leases_short", "finance_leases_short"),
       ]
     },
+  ).with_columns(
+    # Lines with debt in their tags, if the list of tags misses some of them
+    dltt=pl.max_horizontal(
+      "dltt",
+      pl.when(
+        (pl.col("debt_long_lines") <= 1.0001 * (pl.col("liabilities") - zero("lct")))
+        .fill_null(True)
+      ).then(pl.col("debt_long_lines")),
+    ),
+    dlc=pl.max_horizontal(
+      "dlc",
+      pl.when((pl.col("debt_short_lines") <= 1.0001 * pl.col("lct")).fill_null(True))
+      .then(pl.col("debt_short_lines")),
+    ),
   ).with_columns(
     ivst=sum_if_any("investments", "current_investments", "restricted_cash"),
   ).with_columns(
@@ -1590,6 +1976,9 @@ def main():
     hidden_costs(facts, facts if note_facts is None else note_facts, tables["pre"]),
     cash_flow_lines(facts, tables["pre"]),
     current_asset_lines(facts, tables["pre"]),
+    balance_sheet_lines(facts, tables["pre"]),
+    revenue_lines(facts, tables["pre"]),
+    change_lines(facts, tables["pre"]),
     working_capital(facts, tables, filings),
     shares_outstanding(tables["num"]),
   ):
@@ -1599,8 +1988,12 @@ def main():
     cover = read_cover_pages(args.notes_zips, cache, tables["sub"])
     df = correct_shares(df.join(cover_shares(cover), on="adsh", how="left"))
     df = df.join(cover_tickers(cover), on="adsh", how="left")
+    df = df.join(lease_locations(cover), on="adsh", how="left")
   else:
-    df = df.with_columns(cover_ticker=pl.lit(None, pl.String))
+    df = df.with_columns(
+      cover_ticker=pl.lit(None, pl.String),
+      **{name: pl.lit(None, pl.Boolean) for name in LEASE_LOCATIONS.values()},
+    )
 
   tickers = pl.DataFrame(schema={"cik": pl.Int64, "tic": pl.String})
   if args.tickers:
