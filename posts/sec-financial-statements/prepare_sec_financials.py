@@ -15,36 +15,125 @@ Usage:
 The statements do not contain everything. The optional Financial Statement and
 Notes Data Sets add leases, capitalized interest, and other disclosures.
 
-Main definitions, which follow Compustat:
-  dp      Depreciation and amortization in the income statement, if shown there
-  dpc     Depreciation and amortization in the cash flow statement
-  sale    Costs plus operating income, or the largest line with revenues, if a firm
-          uses none of the usual tags
-  xopr    Operating costs before depreciation and special items, which are lines
-          above operating income such as impairments or restructuring costs
-  cogs    Excludes depreciation and amortization. Holds all operating costs of firms
-          that only show research and general costs
-  xsga    Includes research and development, and exploration expenses. Holds all
-          operating costs of firms without sales
-  oiadp   Operating income before special items: sale - xopr - dp
-  xint    Gross interest expense, i.e., including capitalized interest, or net
-          interest expense plus interest income if a firm shows no gross figure
-  che     Includes current restricted cash
-  dltt    Includes operating and finance leases, as does dlc
-  dlc     Debt due in the next 12 months, if a firm has no line for current debt
-  rect    Includes revenue that is not billed yet
-  csho    Excludes treasury stock
-  seq     Includes redeemable preferred stock
+Sources. Every definition below follows one of these documents. All pages are the
+printed ones, and those of the User's Guide refer to its Chapter 5:
+
+  Compustat User's Guide 2003: Standard & Poor's, Compustat North America User's Guide
+    https://sites.bu.edu/qm222projectcourse/files/2014/08/compustat_users_guide-2003.pdf
+  Understanding the Data 2007: Standard & Poor's, Compustat Xpressfeed
+    https://community.portfolio123.com/uploads/short-url/tHKKrq3JHjUaqym1zJrNvj0egTK.pdf
+  S&P and WRDS 2026, Q&A: Selected Popular Questions
+    https://wrds-www.wharton.upenn.edu/documents/2179/Selected_Questions_Final_-_Answered.pdf
+  S&P and WRDS 2026, slides: WRDS Compustat February 2026
+    https://wrds-www.wharton.upenn.edu/documents/2180/WRDS_SP_Webinar_Feb_002.pdf
+  Ma 2020: Note on Operating Lease Accounting Post 2019
+    https://voices.uchicago.edu/yueranma/files/2017/01/lease.pdf
+  Nissim 2022a: Right-of-Use Assets
+    https://www.columbia.edu/~dn75/ROU%20assets.pdf
+  Nissim 2022b: Special Items: Implications for Forecasting
+    http://www.columbia.edu/~dn75/Special%20Items.pdf
+  EY 2026: Statement of Cash Flows, which quotes the accounting standard ASC 230
+    https://www.ey.com/content/dam/ey-unified-site/ey-com/en-us/technical/accountinglink/documents/ey-frd42856-07-29-2026.pdf
+  Regulation S-X: 17 CFR 210, https://www.law.cornell.edu/cfr/text/17/part-210
+  Financial Statement Data Sets: the field doc in tag.txt has the official definition of
+    each standard tag, https://www.sec.gov/files/financial-statement-data-sets.pdf (p. 8)
+
+Main definitions, with pages of the Compustat User's Guide 2003 unless stated otherwise:
+  sale    Net sales and other operating revenue, without equity income, interest income,
+          gains, and other income (pp. 262-264), and without excise taxes for tobacco,
+          liquor, oil, and rubber companies (p. 263)
+  cogs    Excludes depreciation, amortization, and excise taxes (p. 54). Holds all
+          operating costs of firms that do not break them down (p. 52), and otherwise
+          the costs without a line of their own (pp. 52-53)
+  xsga    Includes research and development, exploration, advertising, bad debt, legal
+          expenses, etc. (p. 270), and all other operating costs if a firm only shows
+          the cost of goods sold (p. 270). Holds all operating costs of firms without
+          sales, because cogs only has costs of goods sold to customers (p. 52)
+  xopr    cogs + xsga (p. 184), without special items (pp. 282-283) and nonoperating
+          items such as currency gains, idle plant expense, and other expense (p. 179)
+  oiadp   sale - xopr - dp (p. 184)
+  dp      Depreciation and amortization in the income statement, if shown there. Excludes
+          accretion, software, and financing costs (pp. 84-85)
+  dpc     Depreciation and amortization in the cash flow statement, including that of
+          deferred charges and debt issuance costs (pp. 86-87)
+  xrd     Includes purchased research and development (p. 235)
+  xint    Gross interest expense, i.e., including capitalized interest, or net interest
+          expense plus interest income if a firm shows no gross figure, and financing
+          costs (p. 148)
+  idit    Interest income without dividends and other income (p. 150)
+  pi, txt, ni
+          Before taxes and minority interest (p. 210), all income taxes (p. 139), and
+          after minority interest but before preferred dividends (pp. 175-176)
+  ch      Excludes restricted cash (p. 35)
+  che     Includes current restricted cash (p. 37)
+  rect    Includes revenue that is not billed yet, sales-type leases, and tax refunds
+          (pp. 229-231)
+  invt    Includes costs in excess of billings, current film costs of motion picture
+          companies, and supplies of mining companies, but not other supplies that are a
+          separate line (p. 154)
+  dltt    Includes debt to affiliates (p. 171), finance leases (p. 172), and operating
+          leases (Ma 2020, p. 1; Nissim 2022a, p. 7, footnote 9), as does dlc
+  dlc     Short-term debt and debt due in the next 12 months (p. 74), but not trade notes
+          and outstanding checks (p. 75)
+  seq     Includes redeemable preferred stock (pp. 205, 291), but not the preferred
+          stock of subsidiaries (pp. 173, 205)
+  csho    Excludes treasury stock (p. 42)
+  capx    Additions to property, plant, and equipment (pp. 31-32). Missing, and not
+          zero, without such a line (S&P and WRDS 2026, Q&A, item 3 on missing values)
+  oancf   Includes discontinued operations (p. 183)
+  recch, invch, apalch, txach, aoloch
+          Changes in receivables, inventories, payables and accrued expenses, accrued
+          income taxes, and all others (pp. 4-6, 25-26, 136-137, 155). Positive values
+          increase cash flow. They are missing if a line combines a part of them with other
+          items, which are then in aoloch (p. 26), and if there is no line although the
+          balance sheet shows a change (pp. 4-6, 137, 156)
+  wcapch  The sum of these five. This is not the item of Compustat, which has no value
+          for firms with a statement of cash flows (p. 300)
   tic     Ticker on the cover page of the filing, or else the current ticker
-  recch, invch, apalch, aoloch: positive values increase cash flow
+
+A line that combines an item with others has no value, as in Compustat (Understanding the
+Data 2007, p. 46).
+
+Financial firms (Compustat User's Guide 2003):
+  Banks   sale is interest income, fees, and other revenues (pp. 262-263), cogs interest
+          expense and the provision for loan losses (p. 52), xsga the costs of labor,
+          occupancy, and equipment (p. 270), xint interest without that on deposits
+          (pp. 52, 148), che cash, deposits at other banks, and federal funds (p. 36), rect
+          net loans (p. 230), and invt assets held for sale and foreclosed real estate
+          (p. 154). act, lct, idit, xrd, and apalch are not available (pp. 5, 59, 62, 150,
+          235)
+  Brokers che includes segregated cash and deposits at clearing houses (p. 37), and invt
+          is the securities they own (p. 154)
+  REITs   sale includes equity income (p. 263). Real estate held as an investment does not
+          count for capx, which is thus zero (p. 32), and its depreciation is a part of
+          cogs instead of dp (pp. 84-85)
+  Finance companies and mortgage REITs
+          sale is interest income and other revenues, if they show no total (p. 263)
+Utilities have no xsga and xrd (pp. 235, 271), and cogs holds all operating costs.
+
+The guide is from 2003, and some of its statements no longer describe Compustat:
+  - It counts minority interest as a liability (p. 166). An accounting standard made it a
+    part of equity in 2009, and lt excludes it in Compustat today.
+  - Items it calls unavailable for a type of firm are kept if Compustat now has values for
+    most of these firms, such as oancf and capx of banks (pp. 32, 183).
+The guide also contradicts itself, and I use the version that Compustat's data follow:
+  - Rental companies' equipment is inventory (p. 154) or property (p. 223): property.
+  - Advances for materials are inventory (p. 154) or prepaid (p. 209): prepaid.
+  - Other noninterest income of banks is a part of sale (p. 263) or not (p. 178): it is.
+These rules need information that the filings do not have as tagged numbers, or the guide
+does not say how to apply them:
+  - Estimates of act, lct, and dlc for firms without these totals (p. 25)
+  - Special items that recur for three years go back to the lines they came from (p. 283)
+  - Dry holes and abandonments in one line belong to the larger of the two (pp. 85, 271)
+  - Unbilled revenue of fixed-price contracts is inventory and not a receivable (p. 154)
+  - Research that customers pay for is cogs and not xrd (pp. 52, 235)
+  - Shares of exchangeable stock and of benefit trusts count for csho (pp. 42-43)
+  - Dividends from affiliates in other sections of the cash flow statement belong to oancf
+    (p. 183)
 
 Firms use hundreds of tags, among them their own. For receivables, inventories, debt,
 changes in working capital, and special items, the script therefore also searches for
 words in the tags, see LINE_WORDS, CHANGE_WORDS, and SPECIAL_WORDS.
-
-Banks, brokers, insurers, and REITs (SIC codes 6000 to 6999) only have the items in
-FINANCIAL_ITEMS. For banks, sale is interest plus noninterest income, ch is cash and
-due from banks, and rect is net loans.
 """
 
 import argparse
@@ -85,9 +174,30 @@ NONRECOURSE_DEBT = [
 # Compustat item -> XBRL tags in order of priority. The first tag with a value
 # wins. Tuples are summed over all reported parts.
 TAGS = {
+  # Balances that show whether income taxes, payables, and accrued expenses change (pp. 4, 137)
+  "taxes_payable": [("AccruedIncomeTaxesCurrent", "TaxesPayableCurrent")],
+  "payables": [(
+    "AccountsPayableCurrent", "AccruedLiabilitiesCurrent",
+    "AccountsPayableAndAccruedLiabilitiesCurrent", "AccountsPayableTradeCurrent",
+    "OtherAccruedLiabilitiesCurrent", "EmployeeRelatedLiabilitiesCurrent",
+    "AccountsPayableAndOtherAccruedLiabilitiesCurrent",
+  )],
+  # Revenues of finance companies and mortgage REITs (p. 263)
+  "interest_revenue": ["InterestAndDividendIncomeOperating", "InterestIncomeOperating"],
+  "noninterest_revenue": ["NoninterestIncome"],
+  # What REITs own (pp. 32, 84-85)
+  "real_estate": [
+    "RealEstateInvestmentPropertyNet", "RealEstateInvestmentPropertyAtCost",
+    "RealEstateInvestments", "RealEstateInvestmentPropertyAccumulatedDepreciation",
+    "RealEstateAndAccumulatedDepreciationCarryingAmountOfLandAndBuildingsAndImprovements",
+  ],
+  "property": [
+    "PropertyPlantAndEquipmentNet",
+    "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization",
+  ],
   "sale": [
     "Revenues",
-    # Used until the new revenue standard of 2018
+    # The tag before the new revenue standard of 2018
     "SalesRevenueNet",
     "RevenueFromContractWithCustomerExcludingAssessedTax",
     "RevenueFromContractWithCustomerIncludingAssessedTax",
@@ -124,12 +234,8 @@ TAGS = {
       "TechnologyAndInfrastructureExpense",
     ),
   ],
-  "sga_total": ["SellingGeneralAndAdministrativeExpense"],
-  "selling": [(
-    "SellingAndMarketingExpense", "MarketingAndAdvertisingExpense", "MarketingExpense",
-    "SellingExpense",
-  )],
   "rd": [
+    # New products, services, and software (Compustat User's Guide 2003, p. 235).
     # First, because some firms use the general tag for acquired R&D
     "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost",
     "ResearchAndDevelopmentExpense",
@@ -138,14 +244,17 @@ TAGS = {
     "ProductDevelopmentExpense",
     "EngineeringAndDevelopmentExpense",
   ],
-  # Part of xsga_reported, but also research and development in Compustat
-  "technology": ["TechnologyAndContentExpense", "TechnologyAndInfrastructureExpense"],
+  # Purchased research and development (Compustat User's Guide 2003, pp. 132, 235)
   "acquired_rd": [(
     "ResearchAndDevelopmentInProcess",
     "ResearchAndDevelopmentInProcess1",
     "ResearchAndDevelopmentAssetAcquiredOtherThanThroughBusinessCombinationWrittenOff",
   )],
-  "exploration": ["ExplorationExpense"],
+  # A part of xsga (Compustat User's Guide 2003, p. 270)
+  "exploration": [(
+    "ExplorationExpense", "ExplorationExpenseMining", "ExplorationCosts",
+    "ExplorationAbandonmentAndImpairmentExpense", "ResultsOfOperationsDryHoleCosts",
+  )],
   "operating_income": ["OperatingIncomeLoss"],
   "interest": [
     "InterestExpense",
@@ -165,31 +274,35 @@ TAGS = {
     "InterestCostsIncurred",
   ],
   # Interest income minus interest expense, if a firm shows no gross figures
+  # (Compustat User's Guide 2003, pp. 148-149)
   "net_interest": ["InterestIncomeExpenseNet", "InterestIncomeExpenseNonoperatingNet"],
   "lease_interest": ["FinanceLeaseAndFinancingObligationInterestExpense"],
+  # Added back (Compustat User's Guide 2003, p. 148; Nissim 2022a, p. 9, footnote 14)
   "capitalized_interest": [
     "InterestCostsCapitalized", "InterestPaidCapitalized",
     "InterestCostsCapitalizedAdjustment", "InterestCostsIncurredCapitalized",
     # Utilities
     "PublicUtilitiesAllowanceForFundsUsedDuringConstructionCapitalizedInterest",
   ],
+  # Without dividends and other income (Compustat User's Guide 2003, p. 150)
   "idit": [
-    "InvestmentIncomeInterest",
-    "InvestmentIncomeInterestAndDividend",
-    "InterestIncomeOther",
-    "InterestIncome", "InterestAndDividendIncomeOperating",
-    "OtherInterestAndDividendIncome", "InterestAndDividendIncomeSecuritiesOther",
+    "InvestmentIncomeInterest", "InterestIncomeOther", "InterestIncome",
     "NonoperatingInterestIncome",
   ],
-  # Tags that can include other income, and therefore only count in the statements
+  # Tags that can include dividends or other income. They only count in the statements
+  # and if the label names nothing but interest, see COMBINED_LABELS
   "idit_other": [
+    "InvestmentIncomeInterestAndDividend", "InterestAndDividendIncomeOperating",
+    "OtherInterestAndDividendIncome", "InterestAndDividendIncomeSecuritiesOther",
     "InvestmentIncomeNet", "InterestAndOtherIncome", "InvestmentIncomeNonoperating",
     "InterestIncomeOperating", "InterestIncomeDepositsWithFinancialInstitutions",
   ],
   "pi": [
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
   ],
-  # This pretax income does not include the income from equity-method investments
+  # This pretax income does not include the income from equity-method investments, which
+  # is a part of nonoperating income and thus of pi (Compustat User's Guide 2003,
+  # pp. 178, 210)
   "pi_without_equity_income": [
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"
   ],
@@ -207,16 +320,19 @@ TAGS = {
     "IncomeLossAttributableToParent",
   ],
   # After dividends to preferred shareholders, which ni includes
+  # (Compustat User's Guide 2003, p. 176)
   "ni_common": ["NetIncomeLossAvailableToCommonStockholdersBasic"],
   "preferred_dividends": [
     "PreferredStockDividendsIncomeStatementImpact",
     "PreferredStockDividendsAndOtherAdjustments",
     "DividendsPreferredStock",
   ],
-  # Including the share of minority shareholders
+  # Including the share of minority shareholders, which ni excludes
+  # (Compustat User's Guide 2003, p. 175)
   "profit": ["ProfitLoss"],
   "profit_nci": ["NetIncomeLossAttributableToNoncontrollingInterest"],
-  # Further amortization in the cash flow statement
+  # Further amortization in the cash flow statement (Compustat User's Guide 2003,
+  # p. 86). Write-offs do not count (p. 87)
   "amortization": [(
     "AmortizationOfFinancingCosts", "AmortizationOfFinancingCostsAndDiscounts",
     "CapitalizedContractCostAmortization",
@@ -225,30 +341,25 @@ TAGS = {
     "AmortizationOfDeferredCharges", "OtherAmortizationOfDeferredCharges",
     "AmortizationOfDeferredSalesCommissions",
     "OperatingLeaseRightOfUseAssetAmortization", "AmortizationOfRightOfUseAssets",
-    "AmortizationOfLeasedAsset", "ExplorationAbandonmentAndImpairmentExpense",
+    "AmortizationOfLeasedAsset",
   )],
   "depreciation": ["Depreciation"],
   "intangibles_amortization": ["AmortizationOfIntangibleAssets"],
   "adjusted_amortization": ["AdjustmentForAmortization"],
-  "accretion": ["AssetRetirementObligationAccretionExpense"],
   "dpc": [
     "DepreciationDepletionAndAmortization",
     "DepreciationAmortizationAndAccretionNet",
     "DepreciationAndAmortization",
     "DepreciationAmortizationAndOther",
-    "DepreciationAmortizationAndImpairment",
     "DepreciationDepletionAndAmortizationIncludingDiscontinuedOperationDepreciationandAmortization",
     (
       "Depreciation", "AmortizationOfIntangibleAssets", "OtherDepreciationAndAmortization",
       "AdjustmentForAmortization",
     ),
-    (
-      "DepreciationAndImpairmentOnDispositionOfPropertyAndEquipment",
-      "AmortizationAndImpairmentOfIntangibleAssets",
-    ),
     "UtilitiesOperatingExpenseDepreciationAndAmortization",
     "CostOfGoodsAndServicesSoldDepreciationAndAmortization",
   ],
+  # Compustat User's Guide 2003, pp. 31-32
   "capx": [
     "PaymentsToAcquirePropertyPlantAndEquipment",
     "PaymentsToAcquireProductiveAssets",
@@ -263,6 +374,7 @@ TAGS = {
     "PaymentsForCapitalExpenditures",
   ],
   # Purchases minus sales, which only count if purchases are larger
+  # (Compustat User's Guide 2003, p. 32)
   "capx_net": ["PaymentsForProceedsFromProductiveAssets"],
   # Lines that firms show in addition to other property
   "capx_other": [(
@@ -272,6 +384,8 @@ TAGS = {
     "PaymentsToAcquireOilAndGasProperty",
     "PaymentsForConstructionInProcess", "PaymentsForFlightEquipment",
     "PaymentsForNuclearFuel",
+    # Property of forest and paper companies (Compustat User's Guide 2003, pp. 24, 31)
+    "PaymentsToAcquireTimberlands",
   )],
   "oancf": [
     "NetCashProvidedByUsedInOperatingActivities",
@@ -290,9 +404,18 @@ TAGS = {
     "CashandCashEquivalentsExcludingTimeDepositsatCarryingValue",
     "CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations",
     "Cash",
+  ],
+  # Restricted cash is not a part of ch (Compustat User's Guide 2003, p. 35)
+  "cash_total": [
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsIncludingDisposalGroupAndDiscontinuedOperations",
   ],
+  "all_restricted": [
+    ("RestrictedCashCurrent", "RestrictedCashNoncurrent"),
+    ("RestrictedCashAndCashEquivalentsAtCarryingValue", "RestrictedCashAndCashEquivalentsNoncurrent"),
+    "RestrictedCashAndCashEquivalents", "RestrictedCash",
+  ],
+  # Compustat User's Guide 2003, pp. 37, 274-275
   "investments": [
     "ShortTermInvestments",
     "MarketableSecuritiesCurrent",
@@ -310,6 +433,7 @@ TAGS = {
     "RestrictedCashAndCashEquivalentsAtCarryingValue",
   ],
   "cash_and_investments": ["CashCashEquivalentsAndShortTermInvestments"],
+  # Compustat User's Guide 2003, pp. 229-231
   "receivables": [
     "AccountsReceivableNetCurrent",
     "ReceivablesNetCurrent",
@@ -337,6 +461,7 @@ TAGS = {
   "contract_asset": ["ContractWithCustomerAssetNetCurrent"],
   "interest_receivable": ["InterestReceivableCurrent"],
   "other_current_assets": ["OtherAssetsCurrent", "PrepaidExpenseAndOtherAssetsCurrent"],
+  # Compustat User's Guide 2003, pp. 153-154
   "invt": [
     "InventoryNet",
     "InventoryFinishedGoodsNetOfReserves",
@@ -347,12 +472,16 @@ TAGS = {
     "FIFOInventoryAmount",
     "PublicUtilitiesInventory",
     "RetailRelatedInventoryMerchandise",
-    ("InventoryRawMaterialsAndSupplies", "Supplies"),
+    "InventoryRawMaterialsAndSupplies",
     "InventoryFinishedGoods", "InventoryRealEstate", "InventoryOperativeBuilders",
     ("MaterialsSuppliesAndOther", "EnergyRelatedInventoryNaturalGasInStorage"),
     "OtherInventorySupplies",
   ],
+  # Prepaid expenses if they are a separate line, except for mining firms
+  # (Compustat User's Guide 2003, pp. 154, 209)
+  "supplies": ["Supplies"],
   # Work on contracts that exceeds the bills sent to customers
+  # (Compustat User's Guide 2003, p. 154)
   "contract_costs": [
     "CostsInExcessOfBillingsOnUncompletedContractsOrProgramsExpectedToBeCollectedWithinOneYear",
     "CostsInExcessOfBillingsOnUncompletedContractsOrPrograms",
@@ -368,14 +497,19 @@ TAGS = {
   "minority_interest": [
     "MinorityInterest", "PartnersCapitalAttributableToNoncontrollingInterest",
   ],
-  # Redeemable preferred stock, which Compustat counts as equity
+  # Redeemable preferred stock (Compustat User's Guide 2003, pp. 205, 207-208, 291)
   "temporary_equity": [
     "TemporaryEquityCarryingAmountAttributableToParent",
     "TemporaryEquityValueExcludingAdditionalPaidInCapital",
-    "RedeemableNoncontrollingInterestEquityPreferredCarryingAmount",
     "TemporaryEquityCarryingAmount",
   ],
-  "redeemable_interest": ["RedeemableNoncontrollingInterestEquityCarryingAmount"],
+  # Redeemable stock of subsidiaries is minority interest and not equity
+  # (Compustat User's Guide 2003, pp. 173, 205)
+  "redeemable_interest": [
+    "RedeemableNoncontrollingInterestEquityCarryingAmount",
+    "RedeemableNoncontrollingInterestEquityPreferredCarryingAmount",
+  ],
+  # Compustat User's Guide 2003, pp. 171-172
   "debt_long": [
     "LongTermDebtNoncurrent",
     "LongTermDebtAndCapitalLeaseObligations",
@@ -393,6 +527,7 @@ TAGS = {
     ),
     "LongTermDebt",
   ],
+  # Compustat User's Guide 2003, pp. 74-75
   "debt_short": [
     "DebtCurrent",
     (
@@ -416,6 +551,8 @@ TAGS = {
     "SubordinatedLongTermDebt", "ConvertibleSubordinatedDebtNoncurrent",
     *NONRECOURSE_DEBT,
   )],
+  # Finance leases (Compustat User's Guide 2003, p. 172) and operating leases
+  # (Ma 2020, p. 1; Nissim 2022a, p. 7, footnote 9)
   "leases_long": ["OperatingAndFinanceLeaseLiabilityNoncurrent", "LeaseLiabilityNoncurrent"],
   "leases_short": ["OperatingAndFinanceLeaseLiabilityCurrent", "LeaseLiabilityCurrent"],
   "operating_leases_long": [
@@ -437,13 +574,17 @@ TAGS = {
     "CapitalLeaseObligationsCurrent",
     "FinanceLeaseLiability[OtherCurrentLiabilities]",
   ],
+  # Accrued income taxes are not a part of aoloch, but the change in income taxes
+  # receivable or a net figure is (Compustat User's Guide 2003, pp. 26, 136)
+  "txach": ["IncreaseDecreaseInAccruedIncomeTaxesPayable"],
+  # Compustat User's Guide 2003, pp. 5-6
   "recch": [
     "IncreaseDecreaseInAccountsReceivable",
     "IncreaseDecreaseInReceivables",
     "IncreaseDecreaseInAccountsAndNotesReceivable",
     "IncreaseDecreaseInAccountsAndOtherReceivables",
-    "IncreaseDecreaseInAccountsReceivableAndOtherOperatingAssets",
     "IncreaseDecreaseInAccountsReceivableAndContractWithCustomerAsset",
+    "IncreaseDecreaseInAccountsReceivableAndOtherOperatingAssets",
   ],
   "recch_other": [(
     "IncreaseDecreaseInOtherReceivables", "IncreaseDecreaseInFinanceReceivables",
@@ -459,6 +600,7 @@ TAGS = {
     "IncreaseDecreaseInInsuranceSettlementsReceivable",
     "IncreaseDecreaseInCollaborationReceivable",
   )],
+  # Compustat User's Guide 2003, p. 155
   "invch": [
     "IncreaseDecreaseInInventories",
     "IncreaseDecreaseInRetailRelatedInventories",
@@ -469,12 +611,13 @@ TAGS = {
       "IncreaseDecreaseInRawMaterialsPackagingMaterialsAndSuppliesInventories",
     ),
   ],
+  # Compustat User's Guide 2003, pp. 4-7
   "apalch": [
     "IncreaseDecreaseInAccountsPayable",
     "IncreaseDecreaseInAccountsPayableTrade",
     "IncreaseDecreaseInAccountsPayableAndAccruedLiabilities",
-    "IncreaseDecreaseInAccountsPayableAndOtherOperatingLiabilities",
     "IncreaseDecreaseInOtherAccountsPayableAndAccruedLiabilities",
+    "IncreaseDecreaseInAccountsPayableAndOtherOperatingLiabilities",
   ],
   "apalch_other": [(
     "IncreaseDecreaseInAccruedLiabilities",
@@ -517,47 +660,70 @@ DEBT_WORDS = (
   "saleoffutureroyalt|overdraft|termnote|obligationsunder|leasefinancing|marginaccount|^notes"
 )
 NO_DEBT_WORDS = (
+  # Notes with accrued interest are debt, but not trade notes and outstanding checks
+  # (Compustat User's Guide 2003, pp. 74-75)
+  "^accrued|accruedliab|accruedexp|accruedcomp|^interest|compromise|notespayabletrade|"
+  "tradenotes|bookoverdraft|checks|"
   "deferredtax|issuancecost|unamortized|heldforsale|discontinued|receivable|accountspayable|"
-  "accrued|interestpayable|derivative|warrant|discount|premium|allowance|assetretire|"
+  "derivative|warrant|discount|premium|allowance|assetretire|"
   "servicing|deposits|taxe|otherthanlongtermdebt|capitalization|equity"
 )
 # Lines of the balance sheet by the words in their tags. Each entry has the words to
 # search for, words that rule out a line, and the part of the balance sheet
 LINE_WORDS = {
   "receivable_lines": (
-    "receivable|unbilled|contractwithcustomerasset|contractasset|duefrom",
-    "allowance|writeoff|heldforsale|noncurrent|longterm|payable|investmentin|deferred|"
+    "receivable|unbilled|contractwithcustomerasset|contractasset|duefrom|retainage|"
+    "netinvestmentin.{0,30}lease|taxrefund|refundable.{0,6}tax|recoverable.{0,6}tax",
+    "operatinglease|allowance|writeoff|heldforsale|noncurrent|longterm|payable|investmentin|deferred|"
     "prepaid|inventor|cash|commodity|derivative",
     "current assets",
   ),
   "inventory_lines": (
-    "inventor|materials.{0,5}supplies|^supplies|spareparts|leachpad|stockpile|merchandise|"
+    "inventor|materials.{0,5}supplies|spareparts|leachpad|stockpile|merchandise|"
     "rentalitemsinservice",
     "noncurrent|longterm|heldforsale|prepaid|receivable|deferred|payable|advance|deposit|"
     "accrued|reserve$",
     "current assets",
   ),
+  # Motion picture companies' film costs, unless they are noncurrent and thus property
+  # (pp. 154, 223)
+  "film_lines": (
+    "film|motionpicture|televisionprogram|distributionrights|licensedcontent|contentasset",
+    "noncurrent|liabilit|payable|obligation|accrued|receivable|participation",
+    "classified current assets",
+  ),
   "debt_short_lines": (DEBT_WORDS, NO_DEBT_WORDS + "|noncurrent$", "current liabilities"),
-  "debt_long_lines": (DEBT_WORDS, NO_DEBT_WORDS, "noncurrent liabilities"),
+  "debt_long_lines": (
+    # Including debt to affiliates and officers (Compustat User's Guide 2003, pp. 171-172)
+    DEBT_WORDS + "|dueto(related|affiliate|officer|other)|productionpayment|timbercontract",
+    NO_DEBT_WORDS, "noncurrent liabilities",
+  ),
 }
-# Changes in working capital in the cash flow statement, which only count if none of
-# the tags above is there. Lines that also hold prepaid expenses or other items are a
-# part of aoloch
+# Changes in working capital in the cash flow statement, by the words in their tags. They
+# add to the tags above, and include long-term receivables, inventories, and payables
+# (Compustat User's Guide 2003, pp. 4-5, 155). Lines that also hold prepaid expenses or other
+# items are a part of aoloch (p. 26)
 CHANGE_WORDS = {
-  "recch_lines": (
+  "recch": (
     "receivable|unbilled|contractwithcustomerasset|duefrom",
-    "payable|tax|inventor|prepaid|noncurrent|other.{0,9}assets|contractwithcustomerliabilit",
+    "payable|tax|inventor|prepaid|other.{0,9}assets|liabilit|deferred|fromto|toandfrom|"
+    "reserve|allowance|provision",
   ),
-  "invch_lines": (
+  "invch": (
     "inventor|materialsandsupplies",
-    "receivable|payable|noncurrent|prepaid|deferred|equipment|other.{0,9}assets|andother$",
+    "receivable|payable|prepaid|deferred|equipment|other.{0,9}assets|andother$|reserve",
   ),
-  "apalch_lines": (
-    "payable|accrued|accrual",
-    "receivable|tax|inventor|prepaid|deferred|unearned|deposits|noncurrent|"
-    "other.{0,18}liabilit",
+  "apalch": (
+    "payable|accrued|accrual|(sales|property|payroll|franchise|valueadded).{0,12}tax",
+    # Notes payable are debt unless they are trade notes (p. 3)
+    "receivable|incometax|accruedtaxes|inventor|prepaid|deferred|unearned|deposits|"
+    "other.{0,18}liabilit|assets|notes?payable(current)?$|fundspayable|dividend|property.{0,4}plant",
   ),
+  # Including those due after more than one year (p. 136)
+  "txach": ("incometaxe?s?payable|accruedincometax", "receivable|net|accountspayable|other"),
 }
+# Income taxes, unless a firm shows accrued income taxes separately (pp. 4, 136)
+ACCRUED_TAXES = "IncreaseDecreaseInAccruedTaxesPayable"
 
 # Research and development that is only disclosed in the notes is a part of the
 # reported costs. It counts for xrd, but must not be added to xsga.
@@ -587,7 +753,8 @@ NOT_IN_NOTES = [
   # Parts of inventory
   *(concepts_of(TAGS["invt"]) - {"InventoryNet"}),
 ]
-# Tags that name the line of the balance sheet that includes finance leases
+# Tags that name the line of the balance sheet that includes finance leases, see their
+# definitions in the Financial Statement Data Sets
 LEASE_LOCATIONS = {
   "FinanceLeaseLiabilityCurrentStatementOfFinancialPositionExtensibleList": "short_lease_in_debt",
   "FinanceLeaseLiabilityNoncurrentStatementOfFinancialPositionExtensibleList": "long_lease_in_debt",
@@ -609,9 +776,13 @@ COSTS_WITHOUT_DEPRECIATION = [
 ]
 
 # Interest that the income statement shows next to interest expense
+# (Compustat User's Guide 2003, p. 148)
 OTHER_INTEREST = [
   "InterestExpenseRelatedParty", "AmortizationOfDebtDiscountPremium",
   "AmortizationOfFinancingCosts", "AmortizationOfFinancingCostsAndDiscounts",
+  "DebtRelatedCommitmentFeesAndDebtIssuanceCosts", "AmortizationOfDebtDiscount",
+  "FinancingCosts", "FinancingCostsNet", "FinancingCost", "FinancingFees",
+  "FinanceCosts", "FinanceCost",
 ]
 
 # Totals and parts of depreciation and amortization in the income statement
@@ -619,6 +790,7 @@ DEPRECIATION_TOTALS = [
   "DepreciationDepletionAndAmortization",
   "DepreciationAndAmortization",
   "DepreciationAmortizationAndAccretionNet",
+  "UtilitiesOperatingExpenseDepreciationAndAmortization",
 ]
 DEPRECIATION_PARTS = [
   "Depreciation",
@@ -626,8 +798,14 @@ DEPRECIATION_PARTS = [
   "AmortizationOfIntangibleAssetsNotAssociatedWithSingleFunction",
   "AmortizationOfAcquisitionRelatedIntangibles",  # AMD, below cost of sales
   "AmortizationOfAcquisitionRelatedIntangibles_Opex",
+  # Assets that the firm leases to others, and depletion
+  "OperatingLeasesIncomeStatementDepreciationExpenseOnPropertySubjectToOrHeldForLease",
+  "Depletion", "DepletionOfOilAndGasProperties",
 ]
-# Income statement lines that Compustat reports as special items
+# Income statement lines that Compustat reports as special items (Compustat User's Guide 2003,
+# pp. 282-283): acquisitions (p. 9), goodwill (p. 131), purchased research (p. 132),
+# restructuring (p. 239), settlements (p. 273), and other write-downs (p. 302). See also
+# Nissim 2022b, pp. 29-30. Write-downs of oil and gas properties are cogs (p. 53)
 SPECIAL_COSTS = [
   "RestructuringCharges",
   "RestructuringSettlementAndImpairmentProvisions",
@@ -642,7 +820,6 @@ SPECIAL_COSTS = [
   "ImpairmentOfIntangibleAssetsFinitelived",
   "OperatingLeaseImpairmentLoss",
   "TangibleAssetImpairmentCharges",
-  "ImpairmentOfOilAndGasProperties",
   "BusinessCombinationAcquisitionRelatedCosts",
   "LitigationSettlementExpense",
   "BusinessCombinationContingentConsiderationArrangementsChangeInAmountOfContingentConsiderationLiability1",
@@ -661,7 +838,12 @@ SPECIAL_COSTS = [
   "OtherAssetImpairmentCharges",
   "SpecialCharges",
   "OtherNonrecurringExpense",
+  "InventoryWriteDown",
+  # Nonoperating expenses (p. 179)
+  "OtherExpenses", "OtherExpense", "OtherNonoperatingExpense",
 ]
+# Gains and losses (Compustat User's Guide 2003, pp. 125, 264, 282), and lines that Compustat
+# reports as nonoperating income (pp. 178-179)
 SPECIAL_GAINS = [
   "GainLossOnDispositionOfAssets1",
   "GainLossOnDispositionOfAssets",
@@ -674,30 +856,73 @@ SPECIAL_GAINS = [
   "InsuranceRecoveries",
   "GainLossOnDispositionOfIntangibleAssets",
   "GainLossOnTerminationOfLease",
-  # Mostly gains and losses that are not a part of the business
   "OtherOperatingIncomeExpenseNet",
+  "OtherOperatingIncome",
+  "OtherIncome", "OtherNonoperatingIncome", "OtherNonoperatingIncomeExpense",
+  "OtherNonrecurringIncomeExpense", "OtherNonrecurringIncome",
   "IncomeLossFromEquityMethodInvestments",
 ]
-# Firms also use their own tags for special items
+# Firms also use their own tags for special items. The closing costs of stores and
+# restaurants are a part of xsga (Compustat User's Guide 2003, pp. 239, 270)
 SPECIAL_WORDS = (
   "impair|restruct|severance|acquisitionrelated|integration|merger|transactioncost|"
-  "litigation|settlement|exitcost|closure|specialcharge|unusual|reorganization|strategic|"
-  "gainonsale|gainlosson|lossonsale|lossondispos|contingentconsideration|separationcost|"
-  "spinoff|casualty|terminationfee|writeoff|writedown"
+  "litigation|settlement|exitcost|closure|specialcharge|unusual|reorganization|"
+  "gainon|gainloss|gainsloss|lossgain|losson|lossesgain|divest|contingentconsideration|"
+  "separationcost|"
+  "spinoff|casualty|terminationfee|writeoff|writedown|relocation|movingexpense|nonrecurring|"
+  "disaster|hurricane|storm|flood|wildfire|extinguish|"
+  # Nonoperating income and expenses
+  "idleplant|idlefacilit|idled|miscellaneous|foreigncurrency|foreignexchange|exchangegain|"
+  "exchangeloss"
 )
 NO_SPECIAL_WORDS = (
-  "amortiz|depreciat|total|expensesand|before|excluding|inventor|loanloss|doubtful|"
-  "derivative|revenue|commodity|hedg|foreigncurrency|investment|securities"
+  "amortiz|depreciat|total|expensesand|before|excluding|loanloss|doubtful|"
+  "derivative|revenue|commodity|hedg|comprehensive|"
+  "oilandgas|oilgas|(store|restaurant).{0,9}clos|clos.{0,9}(store|restaurant)"
 )
+# Lines of the income statement that are a part of xsga (Compustat User's Guide 2003, p. 270)
+XSGA_WORDS = (
+  "advertis|marketing|doubtful|baddebt|creditloss|commission|legal|professional|"
+  "preopening|storeopening|openingcost|(store|restaurant).{0,9}clos|"
+  "clos.{0,9}(store|restaurant)|engineering|dryhole|geolog|directors|strike|"
+  "corporateexp|corporategeneral|corporateoverhead|delivery|freightout"
+)
+NO_XSGA_WORDS = "revenue|income|costof|amortiz|depreciat|research|total|gain|impair|expensesand"
+# Only if they are below gross profit (pp. 53, 270)
+LABOR_WORDS = "^(labor|salar|wages|compensation|employee|sharebased|stockbased|allocatedshare)"
+# Only for retail companies (pp. 54, 270)
+RENT_WORDS = "^(rent|lease|operatinglease|occupancy).{0,24}(expense|costs?|net)$"
+OPERATING_LABELS = (
+  "revenue|sales|selling|administrative|operating expenses|operating costs|cost of"
+)
+# Total costs, for firms without a line for operating income
+COST_TOTALS = ["CostsAndExpenses", "BenefitsLossesAndExpenses"]
+# Lines within total revenues that are not a part of sale (Compustat User's Guide 2003, p. 264)
+NOT_SALES = (
+  "^(IncomeLossFromEquityMethodInvestments|InvestmentIncome|InterestAndOtherIncome|"
+  "InterestIncomeOther|InterestIncome$|OtherIncome|OtherNonoperatingIncome|"
+  "NonoperatingIncomeExpense|MiscellaneousIncome|Gains?(Loss)?(es)?On.*(Sale|Dispos))"
+)
+# Excise taxes are not a part of sale and cogs for tobacco, liquor, oil, and rubber
+# companies (Compustat User's Guide 2003, pp. 54, 263)
+EXCISE_TAXES = [
+  "ExciseAndSalesTaxes", "ExciseTaxes", "ExciseTax", "ExciseTaxExpense", "FederalExciseTax",
+]
+EXCISE_SIC = [
+  (1311, 1311), (2080, 2085), (2100, 2199), (2900, 2999), (3000, 3099), (5170, 5172),
+  (5180, 5182), (5500, 5500),
+]
+
 # If the income statement has no line for special items, other costs include those that
-# firms disclose in the notes. The largest value of each group counts
+# firms disclose in the notes, which the analysts of Compustat also read (S&P and WRDS
+# 2026, slide 13; Nissim 2022b, p. 8, footnote 5). The largest value of each group counts.
+# Severance that is a part of xsga stays there (Compustat User's Guide 2003, p. 270)
 HIDDEN_COSTS = {
   "restructuring": [
     "RestructuringCharges", "RestructuringCosts",
     "RestructuringAndRelatedCostIncurredCost",
     "RestructuringCostsAndAssetImpairmentCharges",
     "RestructuringSettlementAndImpairmentProvisions",
-    "SeveranceCosts1", "SeveranceCosts",
   ],
   "acquisitions": [
     "BusinessCombinationAcquisitionRelatedCosts",
@@ -806,47 +1031,119 @@ KEYS = [
 ITEMS = [
   "sale", "cogs", "xsga", "xopr", "xrd", "oiadp", "xint", "idit", "pi", "txt",
   "ni", "dp", "dpc", "capx", "oancf", "recch", "invch", "apalch", "aoloch",
-  "wcapch", "at", "act", "lct", "lt", "ch", "ivst", "che", "rect", "invt",
+  "wcapch", "txach", "at", "act", "lct", "lt", "ch", "ivst", "che", "rect", "invt",
   "seq", "dltt", "dlc", "csho",
 ]
-# Items of financial firms with a rule that works, by type of firm. The others are missing
-COMMON_ITEMS = [
-  "pi", "txt", "ni", "oancf", "at", "act", "lct", "lt", "ch", "seq", "csho",
-]
-FINANCIAL_ITEMS = {
-  "bank": [*COMMON_ITEMS, "sale", "capx", "rect"],
-  "broker": [*COMMON_ITEMS, "sale", "capx"],
-  "insurer": [*COMMON_ITEMS, "sale", "capx", "xint"],
-  "reit": [*COMMON_ITEMS, "sale", "xint", "che"],
-  "other": [*COMMON_ITEMS, "capx", "xint"],
-}
-# Tags for financial firms. All parts of a sum have to exist
+# Items that the guide does not define for some types of firms, as far as Compustat still
+# has no value for most of them (Compustat User's Guide 2003, pp. 5, 59, 62, 150, 235)
+NOT_AVAILABLE = {"bank": ["act", "lct", "apalch", "idit", "xrd"]}
+# Tags for financial firms (Compustat User's Guide 2003)
 FINANCIAL_TAGS = {
-  # Revenues before interest expenses
-  "bank_sale": [
-    ("InterestAndDividendIncomeOperating", "NoninterestIncome"),
-    ("InterestIncomeOperating", "NoninterestIncome"),
-    ("InterestExpense", "RevenuesNetOfInterestExpense"),
+  # Interest income, fees, and other revenues before interest expense (pp. 262-263)
+  "bank_income": ["InterestAndDividendIncomeOperating", "InterestIncomeOperating"],
+  "bank_other_income": ["NoninterestIncome"],
+  "bank_net_revenues": ["RevenuesNetOfInterestExpense"],
+  # Interest expense and the provision for loan losses are cogs (p. 52)
+  "bank_interest": ["InterestExpense", "InterestExpenseOperating"],
+  "bank_deposit_interest": ["InterestExpenseDeposits"],
+  "bank_provision": [
+    "ProvisionForLoanAndLeaseLosses", "ProvisionForLoanLossesExpensed",
+    "ProvisionForLoanLeaseAndOtherLosses",
+    "FinancingReceivableExcludingAccruedInterestCreditLossExpenseReversal",
+    "FinancingReceivableCreditLossExpenseReversal", "ProvisionForCreditLosses",
+    "CreditLossExpenseReversal", "ProvisionForOtherCreditLosses",
   ],
-  "reit_sale": ["Revenues", "RealEstateRevenueNet"],
+  # Labor, occupancy and equipment, and related expenses are xsga (p. 270)
+  "bank_xsga": [(
+    "LaborAndRelatedExpense", "OccupancyNet", "EquipmentExpense",
+    "OccupancyAndEquipmentExpense",
+  )],
   "bank_ch": ["CashAndDueFromBanks", "CashAndCashEquivalentsAtCarryingValue"],
-  # Loans after the allowance for losses
+  # che also has deposits at other banks and federal funds (p. 36)
+  "bank_deposits": [
+    "InterestBearingDepositsInBanks", "InterestBearingDepositsInBanksAndOtherFinancialInstitutions",
+    "OtherInterestEarningAssets",
+  ],
+  "bank_funds": [
+    "FederalFundsSoldAndSecuritiesPurchasedUnderAgreementsToResell", "FederalFundsSold",
+  ],
+  # Loans after the allowance for losses (p. 230)
   "bank_rect": [
     "LoansAndLeasesReceivableNetReportedAmount",
     "FinancingReceivableExcludingAccruedInterestAfterAllowanceForCreditLoss",
     "NotesReceivableNet", "LoansReceivableNet",
     "LoansAndLeasesReceivableNetReportedAmountCoveredAndNotCovered",
   ],
-  # Including restricted cash
-  "reit_che": [
-    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
-    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsIncludingDisposalGroupAndDiscontinuedOperations",
-    ("CashAndCashEquivalentsAtCarryingValue", "RestrictedCashAndCashEquivalents"),
-    ("CashAndCashEquivalentsAtCarryingValue", "RestrictedCash"),
-    "CashAndCashEquivalentsAtCarryingValue",
+  # Assets held for sale and other real estate owned (p. 154)
+  "bank_held_for_sale": [
+    "LoansReceivableHeldForSaleNet", "LoansReceivableHeldForSaleNetNotPartOfDisposalGroup",
+    "LoansReceivableHeldForSaleAmount", "LoansHeldForSaleMortgages",
+    "MortgagesHeldForSaleFairValueDisclosure", "LoansHeldForSaleFairValueDisclosure",
+  ],
+  "bank_real_estate": [
+    "OtherRealEstateAndForeclosedAssets", "RealEstateAcquiredThroughForeclosure",
+    "OtherRealEstate", "ForeclosedAssets",
+  ],
+  "bank_debt_long": [(
+    "FederalHomeLoanBankAdvancesLongTerm", "LongtermFederalHomeLoanBankAdvancesNoncurrent",
+    "SubordinatedDebt", "SubordinatedLongTermDebt", "JuniorSubordinatedNotes",
+    "JuniorSubordinatedDebentureOwedToUnconsolidatedSubsidiaryTrust",
+    "JuniorSubordinatedDebentureOwedToUnconsolidatedSubsidiaryTrustNoncurrent",
+  )],
+  "bank_debt_short": [(
+    "ShortTermBorrowings", "FederalHomeLoanBankAdvancesShortTerm", "OtherShortTermBorrowings",
+    "FederalFundsPurchasedAndSecuritiesSoldUnderAgreementsToRepurchase",
+    "SecuritiesSoldUnderAgreementsToRepurchase", "FederalFundsPurchased", "CommercialPaper",
+  )],
+  # Cash segregated under federal regulations and deposits at clearing houses (p. 37)
+  "broker_segregated": [(
+    "CashAndSecuritiesSegregatedUnderFederalAndOtherRegulations",
+    "CashSegregatedUnderFederalAndOtherRegulations",
+    "CashSegregatedUnderCommodityExchangeActRegulation", "CashSegregatedUnderOtherRegulations",
+    "DepositsWithClearingOrganizationsAndOthersSecurities",
+    "GoodFaithAndMarginDepositsWithBrokerDealers", "MarginDepositAssets",
+  )],
+  # Securities and commodities of brokerage firms (p. 154)
+  "broker_securities": [
+    "FinancialInstrumentsOwnedAtFairValue", "TradingSecurities",
+    "FinancialInstrumentsOwnedPrincipalInvestmentsAtFairValue", "SecuritiesOwned",
   ],
 }
 SHARE_TAGS = ["CommonStockSharesOutstanding", "SharesOutstanding"]
+
+# Lines that combine an item with others, by the words in the label. Compustat has no
+# value in this case (Understanding the Data 2007, p. 46; Compustat User's Guide 2003,
+# pp. 5, 32, 85, 150). Changes in working capital are then a part of aoloch (p. 26)
+COMBINED_LABELS = [
+  (
+    [*TAGS["idit"], *TAGS["idit_other"]],
+    r"dividend|other|investment income|income from invest|\bnet\b|gain|expense|miscell",
+  ),
+  (["DepreciationAmortizationAndAccretionNet"], "accretion"),
+  (
+    [
+      "PaymentsToAcquireProductiveAssets",
+      "PurchasesOfPropertyAndEquipmentAndIntangibleAssets",
+    ],
+    "intangible|software",
+  ),
+]
+# The changes in receivables and payables are missing if a line combines a part of them with
+# others (Compustat User's Guide 2003, pp. 4-5, 137, 156). By the label: words, and words for others
+COMBINED_CHANGES = {
+  "recch": ("receivable", "other (current )?assets|prepaid|inventor|payable|liabilit"),
+  "apalch": (
+    "accrued (expense|liabilit|and other)|accruals|accounts payable|payables",
+    r"other ((current|noncurrent|non-current|long-term|operating) )*liabilit|deferred|"
+    r"unearned|income tax|and other$|receivable",
+  ),
+  # p. 156
+  "invch": ("inventor", "receivable|prepaid|other (current |operating )?assets|payable"),
+  # p. 137
+  "txach": (
+    "^[^d]*income tax", "accounts payable|accrued (expense|liabilit)|other|prepaid|receivable"
+  ),
+}
 
 
 # Debt that a firm only reports by line of business, such as cars and financing, or
@@ -933,7 +1230,7 @@ def read_statements(folder, cache):
         table["pre"]
         .join(sub.lazy(), on="adsh", how="semi")
         .filter(pl.col("stmt").is_in(["IS", "BS", "CF", "CI"]) & (pl.col("inpth") == "0"))
-        .select("adsh", "stmt", pl.col("line").cast(pl.Int64), "tag", "version")
+        .select("adsh", "stmt", pl.col("line").cast(pl.Int64), "tag", "version", "plabel")
         .collect(engine="streaming")
       )
       tag = (
@@ -1081,7 +1378,11 @@ def cover_shares(cover):
 
 
 def correct_shares(df):
-  """Correct units of thousands or millions, and fill missing share counts."""
+  """Subtract treasury stock, and correct units of thousands or millions.
+
+  Compustat excludes treasury stock (Compustat User's Guide 2003, p. 42). The number of
+  shares on the cover page is from a later date, so it only helps to find errors.
+  """
   distance = lambda c: (pl.col(c) / pl.col("cover_shares")).log().abs()
   is_issued = (pl.col("csho") / pl.col("issued") - 1).abs() < 0.001
   same = ((pl.col("reported_shares") / pl.col("issued") - 1).abs() < 0.001).fill_null(False)
@@ -1101,7 +1402,7 @@ def correct_shares(df):
   wrong_unit = (power != 0) & ((thousands - power).abs() < 0.1)
   return df.with_columns(
     csho=pl.when(wrong_unit).then(pl.col("csho") / pl.lit(1000.0).pow(power))
-    .otherwise(pl.coalesce("csho", "cover_shares"))
+    .otherwise(pl.col("csho"))
   )
 
 
@@ -1122,7 +1423,8 @@ def select_filings(tables):
       datadate=pl.col("period").str.to_date("%Y%m%d"),
       filing_date=pl.col("filed").str.to_date("%Y%m%d"),
     )
-    # Compustat convention: years ending January to May belong to the prior year
+    # Years ending January to May belong to the prior year (Understanding the Data 2007,
+    # p. 34)
     .with_columns(fyear=period.dt.year() - (period.dt.month() < 6).cast(pl.Int32))
     # The first filing has the values as first reported
     .sort(
@@ -1219,6 +1521,20 @@ def collect_facts(tables, notes, filings):
   return facts, notes
 
 
+def mark_combined(facts, pre):
+  """Mark values whose label in the statement says that they include other items."""
+  label = pl.col("plabel").str.to_lowercase()
+  combined = pre.filter(
+    pl.col("stmt").is_in(["IS", "CF"])
+    & pl.any_horizontal(
+      pl.col("tag").is_in(tags) & label.str.contains(words) for tags, words in COMBINED_LABELS
+    )
+  ).select("adsh", "tag").unique().with_columns(combined=pl.lit("[combined]"))
+  return facts.join(combined, on=["adsh", "tag"], how="left").select(
+    "adsh", tag=pl.concat_str("tag", "combined", ignore_nulls=True), value="value"
+  )
+
+
 def widen(facts, tags):
   return facts.filter(pl.col("tag").is_in(list(tags))).pivot(
     on="tag", index="adsh", values="value"
@@ -1310,44 +1626,98 @@ def excludes_depreciation(facts):
 
 
 def income_statement_lines(facts, pre):
-  """Depreciation and special items that are lines of the income statement."""
-  lines = (
-    pre.filter(pl.col("stmt") == "IS").select("adsh", "tag").unique()
-    .join(facts, on=["adsh", "tag"])
+  """Lines of the income statement that belong to a certain item by their position or tag."""
+  order = (
+    pre.filter(pl.col("stmt") == "IS").sort("adsh", "line")
+    .group_by("adsh", "tag", maintain_order=True).agg(pl.col("line", "plabel").first())
+    .with_columns(pl.col("plabel").fill_null("").str.to_lowercase())
   )
-  def total(tags, name):
-    return (
-      lines.filter(pl.col("tag").is_in(tags)).group_by("adsh")
-      .agg(pl.col("value").sum().alias(name))
-    )
-  order = pre.filter(pl.col("stmt") == "IS").group_by("adsh", "tag").agg(pl.col("line").min())
-  end = order.filter(pl.col("tag") == "OperatingIncomeLoss").select("adsh", end="line")
-  # Lines below operating income are not a part of operating costs
-  operating = (
-    lines.join(order, on=["adsh", "tag"]).join(end, on="adsh", how="left")
-    .filter((pl.col("line") < pl.col("end")).fill_null(True))
+  lines = order.join(facts, on=["adsh", "tag"])
+  tag, line, value = pl.col("tag"), pl.col("line"), pl.col("value")
+  has = lambda words: tag.str.contains(f"(?i){words}")
+  first = lambda tags: line.filter(tag.is_in(tags)).min()
+  marks = order.group_by("adsh").agg(
+    income=first(["OperatingIncomeLoss"]), costs=first(COST_TOTALS), gross=first(["GrossProfit"]),
+    has_total=tag.eq("SellingGeneralAndAdministrativeExpense").any(),
   )
-  cost = pl.col("tag").is_in(SPECIAL_COSTS)
-  gain = pl.col("tag").is_in(SPECIAL_GAINS)
-  other = (
-    pl.col("tag").str.contains(f"(?i){SPECIAL_WORDS}")
-    & ~pl.col("tag").str.contains(f"(?i){NO_SPECIAL_WORDS}") & ~cost & ~gain
-    # Without a line for operating income, only the lists count
-    & pl.col("end").is_not_null()
+  # Lines below operating income, or below total costs, are not a part of operating costs
+  end = pl.coalesce("income", "costs")
+  operating = lines.join(marks, on="adsh").filter((line < end).fill_null(True))
+  # Firms also use the tags for other income and expenses for revenues and operating costs
+  operations = tag.str.contains("^Other.*(Income|Expense|Expenses|Net)$") & pl.col(
+    "plabel"
+  ).str.contains(OPERATING_LABELS)
+  cost = tag.is_in(SPECIAL_COSTS) & ~operations
+  gain = tag.is_in(SPECIAL_GAINS) & ~operations
+  # Without a line for operating income or total costs, only the lists count
+  other = has(SPECIAL_WORDS) & ~has(NO_SPECIAL_WORDS) & ~cost & ~gain & end.is_not_null()
+  other_gain = other & has("gain|recover|income") & ~has("^loss|charge|expense|cost")
+  parts = concepts({"xsga": TAGS["xsga_reported"][1:]})
+  known = concepts({k: TAGS[k] for k in ("cogs_reported", "xsga_reported", "rd", "exploration")})
+  xsga = ~cost & ~gain & ~other & (
+    # Lines next to the total of selling, general, and administrative expenses
+    (pl.col("has_total") & tag.is_in(parts) & pl.col("income").is_not_null())
+    | (has(XSGA_WORDS) & ~has(NO_XSGA_WORDS) & ~tag.is_in(known))
+    | (has(LABOR_WORDS) & (line > pl.col("gross")).fill_null(False))
   )
-  other_gain = other & pl.col("tag").str.contains("(?i)gain|recover|income")
-  special = operating.group_by("adsh").agg(
-    special_costs=pl.col("value").filter(cost | (other & ~other_gain)).sum(),
-    special_gains=pl.col("value").filter(gain | other_gain).sum(),
+  out = operating.group_by("adsh").agg(
+    special_costs=value.filter(cost | (other & ~other_gain)).sum(),
+    special_gains=value.filter(gain | other_gain).sum(),
+    xsga_lines=value.filter(xsga).sum(),
+    rent_lines=value.filter(has(RENT_WORDS) & ~tag.is_in(known)).sum(),
+    interest_in_costs=value.filter(
+      tag.is_in([*concepts({"i": TAGS["interest"]}), *OTHER_INTEREST])
+    ).sum(),
   )
-  wide = widen(lines, DEPRECIATION_TOTALS)
+  total = lambda tags, name: (
+    lines.filter(tag.is_in(tags)).group_by("adsh").agg(value.sum().alias(name))
+  )
+  wide = widen(lines, DEPRECIATION_TOTALS + COST_TOTALS)
   return (
-    wide.select("adsh", depreciation_total=pick(wide.columns, DEPRECIATION_TOTALS))
+    wide.select(
+      "adsh", depreciation_total=pick(wide.columns, DEPRECIATION_TOTALS),
+      cost_total=pick(wide.columns, COST_TOTALS),
+    )
     .join(total(DEPRECIATION_PARTS, "depreciation_parts"), on="adsh", how="full", coalesce=True)
-    .join(special, on="adsh", how="full", coalesce=True)
+    .join(out, on="adsh", how="full", coalesce=True)
     .join(total(OTHER_INTEREST, "other_interest"), on="adsh", how="full", coalesce=True)
-    .join(total(TAGS["accretion"], "accretion_shown"), on="adsh", how="full", coalesce=True)
+    .join(sales_lines(lines), on="adsh", how="full", coalesce=True)
   )
+
+
+def sales_lines(lines):
+  """Income within total revenues that is not a part of sales, and excise taxes."""
+  tag, value = pl.col("tag"), pl.col("value")
+  near = lambda a, b: ((a - b).abs() <= 0.001 * b.abs()).fill_null(False)
+  total = lines.filter(tag.is_in(["Revenues", "SalesRevenueNet"])).sort("adsh", "tag").unique(
+    "adsh", keep="first", maintain_order=True
+  ).select("adsh", total_line="line", revenue_total="value")
+  above = (
+    lines.join(total, on="adsh").filter(pl.col("line") < pl.col("total_line"))
+    .sort("adsh", "line", "tag")
+    .with_columns(before=value.cum_sum().over("adsh") - value)
+    .with_columns(subtotal=near(pl.col("before"), value))
+    .group_by("adsh", "revenue_total").agg(
+      all=value.sum(), subtotals=value.filter("subtotal").sum(),
+      not_sales=value.filter(
+        tag.str.contains(NOT_SALES) & ~tag.str.contains("Derivative|Hedg|Commodity")
+        & ~pl.col("plabel").str.contains("revenue|sales|derivative|hedg")
+      ).sum(),
+    )
+    # The lines above the total have to add up to it
+    .filter(
+      near(pl.col("all"), pl.col("revenue_total"))
+      | near(pl.col("all") - pl.col("subtotals"), pl.col("revenue_total"))
+    ).select("adsh", "revenue_total", "not_sales")
+  )
+  other = lines.group_by("adsh").agg(
+    excise=value.filter(tag.is_in(EXCISE_TAXES)).abs().max(),
+    gross_revenue=value.filter(
+      tag.str.contains("(?i)revenue|sales") & ~tag.is_in(EXCISE_TAXES)
+      & ~tag.str.contains("(?i)cost|expense|gain|deferred|marketing")
+    ).max(),
+  )
+  return other.join(above, on="adsh", how="left")
 
 
 def hidden_costs(facts, notes, pre):
@@ -1450,8 +1820,10 @@ def balance_sheet_lines(facts, pre):
   )
   first = lambda *tags: pl.col("line").filter(pl.col("tag").is_in(tags)).min()
   totals = lines.group_by("adsh").agg(
-    current_assets=first("AssetsCurrent"), assets=first("Assets"),
-    current_liabilities=first("LiabilitiesCurrent"),
+    # All assets if a firm does not separate current assets
+    current_assets=pl.coalesce(first("AssetsCurrent"), first("Assets")),
+    current_end=first("AssetsCurrent"),
+    assets=first("Assets"), current_liabilities=first("LiabilitiesCurrent"),
     end=pl.coalesce(
       first("Liabilities"),
       first(
@@ -1462,10 +1834,19 @@ def balance_sheet_lines(facts, pre):
     ),
   )
   line = pl.col("line")
+  # Without a total for current liabilities, the tag has to say which debt is current
+  unclassified = pl.col("current_liabilities").is_null()
+  short = pl.col("tag").str.contains("(?i)^shortterm|current") & ~pl.col("tag").str.contains(
+    "(?i)noncurrent"
+  )
   parts = {
     "current assets": line < pl.col("current_assets"),
-    "current liabilities": line.is_between("assets", "current_liabilities", closed="none"),
-    "noncurrent liabilities": line.is_between("current_liabilities", "end", closed="none"),
+    "classified current assets": line < pl.col("current_end"),
+    "current liabilities": line.is_between("assets", "current_liabilities", closed="none")
+    | (unclassified & short & line.is_between("assets", "end", closed="none")),
+    "noncurrent liabilities": line.is_between("current_liabilities", "end", closed="none")
+    | (unclassified & ~short & line.is_between("assets", "end", closed="none")),
+    "assets": line < pl.col("assets"),
   }
   lines = lines.join(totals, on="adsh")
   out = totals.select("adsh")
@@ -1489,18 +1870,42 @@ def balance_sheet_lines(facts, pre):
 
 
 def change_lines(facts, pre):
-  """Sum the changes in working capital whose tags contain the words in CHANGE_WORDS."""
+  """Sum the changes in working capital by the tags in TAGS and the words in CHANGE_WORDS."""
+  tag, value = pl.col("tag"), pl.col("value")
+  cash_flow = pre.filter(pl.col("stmt") == "CF")
+  end = cash_flow.filter(
+    tag.str.starts_with("NetCashProvidedByUsedInOperatingActivities")
+  ).group_by("adsh").agg(end=pl.col("line").min())
+  label = pl.col("plabel").fill_null("").str.to_lowercase().str.strip_chars()
+  combined = lambda name: (
+    label.str.contains(COMBINED_CHANGES[name][0]) & label.str.contains(COMBINED_CHANGES[name][1])
+    if name in COMBINED_CHANGES else pl.lit(False)
+  )
   lines = (
-    pre.filter((pl.col("stmt") == "CF") & pl.col("tag").str.contains("(?i)^increasedecrease"))
-    .select("adsh", "tag").unique().join(facts, on=["adsh", "tag"])
+    cash_flow.filter(tag.str.contains("(?i)^increasedecrease"))
+    # Only the operating section counts (pp. 4-6, 136, 155)
+    .join(end, on="adsh", how="left")
+    .filter((pl.col("line") < pl.col("end")).fill_null(True))
+    .sort("adsh", "line", "tag").unique(["adsh", "tag"], keep="first", maintain_order=True)
+    .join(facts, on=["adsh", "tag"])
   )
-  found = lambda words, excluded: (
-    pl.col("tag").str.contains(f"(?i){words}") & ~pl.col("tag").str.contains(f"(?i){excluded}")
-  )
-  return lines.group_by("adsh").agg(
-    pl.when(found(*words).any()).then(pl.col("value").filter(found(*words)).sum()).alias(name)
-    for name, words in CHANGE_WORDS.items()
-  )
+  income_taxes = tag.eq("IncreaseDecreaseInAccruedIncomeTaxesPayable").any().over("adsh")
+  taxes = {"apalch": income_taxes, "txach": ~income_taxes}
+  out = lines.select("adsh").unique()
+  for name, (words, excluded) in CHANGE_WORDS.items():
+    listed = concepts({k: v for k, v in TAGS.items() if k in (name, f"{name}_other")})
+    found = tag.is_in(listed) | (
+      tag.str.contains(f"(?i){words}") & ~tag.str.contains(f"(?i){excluded}")
+    ) | (tag.eq(ACCRUED_TAXES) & taxes.get(name, pl.lit(False)))
+    out = out.join(
+      lines.group_by("adsh").agg(
+        pl.when((found & ~combined(name)).any())
+        .then(value.filter(found & ~combined(name)).sum()).alias(f"{name}_lines"),
+        combined(name).any().alias(f"{name}_combined"),
+      ),
+      on="adsh", how="left",
+    )
+  return out
 
 
 def revenue_lines(facts, pre):
@@ -1528,19 +1933,11 @@ def current_asset_lines(facts, pre):
     lines.join(total, on="adsh").filter(pl.col("line") < pl.col("total"))
     .join(facts, on=["adsh", "tag"])
   )
-  current = values.group_by("adsh").agg(
+  return values.group_by("adsh").agg(
     pl.when(pl.col("tag").is_in(tags).any())
     .then(pl.col("value").filter(pl.col("tag").is_in(tags)).sum()).alias(name)
     for name, tags in CURRENT_LINES.items()
   )
-  # Without a total for current assets, restricted cash usually follows cash
-  unclassified = (
-    lines.join(total, on="adsh", how="anti")
-    .filter(pl.col("tag").is_in(CURRENT_LINES["current_restricted"] + TAGS["restricted_cash"]))
-    .join(facts, on=["adsh", "tag"])
-    .group_by("adsh").agg(unclassified_restricted=pl.col("value").max())
-  )
-  return current.join(unclassified, on="adsh", how="full", coalesce=True)
 
 
 def working_capital(facts, tables, filings):
@@ -1655,6 +2052,10 @@ def derive_items(df):
   )
   # Without a line for sales: costs plus operating income, or the largest revenues
   implied_sale = pl.col("costs_and_expenses") + pl.col("operating_income")
+  financial = pl.col("sic").is_between(6000, 6999).fill_null(True)
+  interest_revenue = pl.when(financial).then(
+    pl.col("interest_revenue") + zero("noninterest_revenue")
+  )
   no_sale = zero("sale") == 0
   # Equity income is already a part of pretax income if income after taxes adds up without it
   after_tax = pl.coalesce("profit", "ni") + zero("txt") - zero("discontinued")
@@ -1668,10 +2069,10 @@ def derive_items(df):
     pl.col("long_lease_in_debt").fill_null(False) & from_notes("finance_leases_long")
   )
   has_split = pl.col("cogs_reported").is_not_null() | pl.col("xopr").is_null()
-  all_xsga = ~has_split & (pl.col("sale") == 0)
-  # Firms that only show research and general costs, such as biotech firms
-  all_cogs = ~has_split & (pl.col("sale") > 0) & pl.col("rd").is_not_null() & (
-    pl.col("sga_total").is_null() & pl.col("selling").is_null()
+  # Firms without sales have no cost of goods sold. Operating costs without a breakdown
+  # are cogs (Compustat User's Guide 2003, p. 52)
+  all_xsga = ~has_split & ~financial & (pl.col("sale") == 0) & pl.any_horizontal(
+    pl.col("xsga_reported", "rd", "exploration").is_not_null()
   )
   no_short_debt = pl.all_horizontal(
     pl.col(
@@ -1679,17 +2080,35 @@ def derive_items(df):
       "finance_leases_short",
     ).is_null()
   )
+  # Excise taxes, unless sales already exclude them
+  excise = pl.when(
+    pl.any_horizontal(pl.col("sic").is_between(*sic) for sic in EXCISE_SIC)
+    & ~near(pl.col("gross_revenue"), pl.col("sale") + pl.col("excise"))
+  ).then(zero("excise")).otherwise(0.0)
   df = df.with_columns(
     sale=pl.when(~no_sale).then(pl.col("sale"))
     .when(implied_sale > 0.001 * pl.col("costs_and_expenses").abs()).then(implied_sale)
+    .when(interest_revenue > 0).then(interest_revenue)
     .otherwise(pl.coalesce("revenue_line", "sale")),
+    # Investment income is a part of the sales of banks, brokers, and insurers (p. 263)
+    not_sales=pl.when(
+      near(pl.col("sale"), pl.col("revenue_total"))
+      & ~pl.col("sic").is_between(6000, 6499).fill_null(True)
+    ).then(zero("not_sales")).otherwise(0.0),
+    excise=excise,
     equity_income=pl.when(~included).then(pl.col("equity_income")),
     finance_leases_short=pl.when(~in_short_debt).then(pl.col("finance_leases_short")),
     finance_leases_long=pl.when(~in_long_debt).then(pl.col("finance_leases_long")),
     debt_short=pl.when(no_short_debt).then(pl.col("debt_maturities")).otherwise(pl.col("debt_short")),
     dp_parts=pl.when((no_total & pl.col("depreciation").is_not_null()) | only_cash_flow)
     .then(parts),
-    restricted_cash=pl.coalesce("unclassified_restricted", "restricted_cash"),
+    ch=pl.coalesce("ch", pl.max_horizontal(
+      pl.col("cash_total")
+      - pl.coalesce("all_restricted", "restricted_cash", pl.lit(0.0)),
+      pl.lit(0.0),
+    )),
+    # Firms without a total for current liabilities show debt that is due soon in one line
+    due_soon=pl.when(no_short_debt & pl.col("lct").is_null()).then(pl.col("debt_maturities")),
     note_lines=pl.concat_str(
       "note_lines",
       pl.when(no_short_debt & pl.col("debt_maturities").is_not_null())
@@ -1710,10 +2129,22 @@ def derive_items(df):
     capx_other=pl.col("capx_other").abs(),
   )
   has_income = pl.col("ni").is_not_null()
+  no_costs = pl.col("operating_income").is_null() & pl.col("cost_total").is_null()
+  split_costs = pl.all_horizontal(pl.col("cogs_reported", "xsga_reported").is_not_null())
+  # REITs without a line for real estate own towers, data centers, etc.
+  invests_in_real_estate = (pl.col("sic") == 6798).fill_null(False) & (
+    pl.col("real_estate").is_not_null() | pl.col("property").is_null()
+  )
+  utility = pl.col("sic").is_between(4900, 4949).fill_null(False)
   has_cash_flow = pl.col("oancf").is_not_null()
   # Components are unknown, and not zero, if a firm only shows the total change
   has_changes = has_cash_flow & ~pl.col("only_total").fill_null(False)
 
+  # Firms have to show sales, income taxes, interest, cash, marketable securities,
+  # receivables, inventories, and debt if they are material (Regulation S-X, 210.4-02,
+  # 210.5-02, and 210.5-03), and the changes in receivables, inventory, and payables (ASC
+  # 230-10-45-29, quoted in EY 2026, p. 7). A missing line is therefore a zero, but not
+  # for xrd and capx (S&P and WRDS 2026, Q&A, item 3 on missing values)
   df = df.with_columns(
     zero_items=pl.concat_str(
       [
@@ -1722,9 +2153,6 @@ def derive_items(df):
         for statement, item, line, rest in [
           ("ni", "sale", "sale", pl.lit(True)),
           ("ni", "txt", "txt", pl.lit(True)),
-          ("oancf", "capx", "capx", pl.col("capx_other").is_null() & ~(pl.col("capx_net").fill_null(0) > 0)),
-          ("oancf", "recch", "recch", has_changes & pl.all_horizontal(pl.col("recch_other", "recch_lines").is_null())),
-          ("oancf", "invch", "invch", pl.col("invch_lines").is_null() & has_changes),
           ("net_interest", "xint", "interest", pl.col("net_interest") >= 0),
           ("ch", "ivst", "investments", pl.all_horizontal(pl.col("current_investments", "current_restricted", "restricted_cash").is_null())),
           ("at", "rect", "receivables", pl.all_horizontal(pl.col("other_receivables", "current_other_receivables", "contract_asset", "interest_receivable", "receivable_lines").is_null())),
@@ -1739,13 +2167,12 @@ def derive_items(df):
       pl.col("depreciation_total")
       + pl.when(pl.col("depreciation_total") == pl.col("cf_depreciation").abs())
       .then(zero("cf_amortization").abs()).otherwise(0.0)
-    ).otherwise(pl.col("dpc"))
-    + zero("accretion"),
+    ).otherwise(pl.col("dpc")),
     dpc=pl.col("dpc") + zero("amortization") + zero("cf_software"),
     depreciation_shown=pl.when(full).then(pl.col("depreciation_total"))
-    .otherwise(zero("depreciation_total") + zero("depreciation_parts"))
-    + zero("accretion_shown"),
-    sale=pl.when(has_income).then(zero("sale")).otherwise(pl.col("sale")),
+    .otherwise(zero("depreciation_total") + zero("depreciation_parts")),
+    sale=pl.when(has_income).then(zero("sale")).otherwise(pl.col("sale"))
+    - pl.col("not_sales") - pl.col("excise"),
     txt=pl.when(has_income).then(zero("txt")).otherwise(pl.col("txt")),
     special=zero("special_costs") - zero("special_gains") + zero("hidden_costs"),
     note_lines=pl.concat_str(
@@ -1756,7 +2183,13 @@ def derive_items(df):
     capx=pl.coalesce(
       "capx", pl.when(pl.col("capx_net") > 0).then(pl.col("capx_net"))
     ),
-    xrd=pl.coalesce("rd", "technology", "rd_in_costs") + zero("acquired_rd"),
+    xrd=pl.coalesce("rd", "rd_in_costs") + zero("acquired_rd"),
+  ).with_columns(
+    # The depreciation of real estate that a REIT holds as an investment does not count for
+    # dp and is thus an operating cost (Compustat User's Guide 2003, pp. 84-85)
+    pl.when(~invests_in_real_estate).then(pl.col("dp")).alias("dp"),
+    pl.when(invests_in_real_estate).then(0.0).otherwise(pl.col("depreciation_shown"))
+    .alias("depreciation_shown"),
   ).with_columns(
     pi=pl.coalesce(
       "pi",
@@ -1765,18 +2198,27 @@ def derive_items(df):
     ),
     xsga=pl.coalesce(
       sum_if_any("xsga_reported", "rd", "exploration"),
-      # All operating expenses if a firm shows no other details
-      pl.when(pl.col("cogs_reported") > 0)
+      pl.when(no_costs & (pl.col("cogs_reported") > 0))
       .then(pl.col("operating_expenses") - pl.col("depreciation_shown") - pl.col("special")),
     ),
-    xopr=pl.col("sale") - pl.col("operating_income") - zero("dp") - pl.col("special"),
+    # Costs plus operating income are total revenues, which can include other income.
+    # Without operating income: total costs, less interest
+    xopr=pl.coalesce(
+      pl.col("sale") + pl.col("not_sales") - pl.col("operating_income"),
+      pl.when(~split_costs).then(pl.col("cost_total") - zero("interest_in_costs") - pl.col("excise")),
+      pl.when(no_costs & pl.col("cogs_reported").is_null()).then(pl.col("operating_expenses")),
+    ) - zero("dp") - pl.col("special"),
     # Depreciation that is not a separate line is a part of other costs
+    # (Compustat User's Guide 2003, p. 54)
     hidden=pl.when(~pl.col("cogs_without_dp").fill_null(False))
     .then(pl.max_horizontal(zero("dp") - pl.col("depreciation_shown"), pl.lit(0.0)))
     .otherwise(0.0),
   ).with_columns(
-    # Mostly the cost of goods sold, and only the excess belongs to xsga
-    cogs=pl.max_horizontal(pl.col("cogs_reported") - pl.col("hidden"), pl.lit(0.0)),
+    # Compustat first subtracts it from the cost of goods sold, even if a part belongs to
+    # xsga (Compustat User's Guide 2003, p. 54, footnote code BD)
+    cogs=pl.when(pl.col("cogs_reported").is_not_null()).then(
+      pl.max_horizontal(pl.col("cogs_reported") - pl.col("hidden"), pl.lit(0.0))
+    ),
     xsga=pl.when(pl.col("cogs_reported") > 0).then(
       pl.max_horizontal(
         pl.col("xsga")
@@ -1784,28 +2226,40 @@ def derive_items(df):
         pl.min_horizontal(pl.col("xsga"), pl.lit(0.0)),
       )
     ).otherwise(pl.col("xsga")),
-  ).with_columns(
-    cogs=pl.when(pl.col("cogs_reported").is_not_null()).then(pl.col("cogs")),
     # Negative costs reflect gains within operating income
-    xopr=pl.coalesce(
-      pl.when(pl.col("xopr") >= 0).then(pl.col("xopr")),
-      pl.col("cogs") + pl.col("xsga"),
-    ),
+    xopr=pl.when(pl.col("xopr") >= 0).then(pl.col("xopr")),
   ).with_columns(
-    # Compustat does not split these costs: they are xsga without sales, and cogs with sales
-    cogs=pl.when(all_xsga).then(0.0).when(all_cogs).then(pl.col("xopr"))
-    .otherwise(pl.col("cogs")),
-    xsga=pl.when(all_xsga).then(pl.col("xopr")).when(all_cogs).then(None)
+    # Further lines of xsga, if they are not a part of the others
+    more_xsga=zero("xsga_lines") + pl.when(pl.col("sic").is_between(5200, 5999))
+    .then(zero("rent_lines")).otherwise(0.0),
+    rest=pl.col("xopr") - zero("cogs") - zero("xsga"),
+  ).with_columns(
+    xsga=pl.when(
+      (pl.col("more_xsga") > 0)
+      & (pl.col("more_xsga") <= 1.001 * pl.col("rest")).fill_null(no_costs | split_costs)
+      & pl.any_horizontal(pl.col("xsga_reported").is_not_null(), pl.col("cogs").is_null())
+    ).then(zero("xsga") + pl.col("more_xsga")).otherwise(pl.col("xsga")),
+  ).with_columns(
+    # Costs without a line of their own (Compustat User's Guide 2003, pp. 52-54, 270):
+    # they are cogs if a firm shows xsga, and xsga if it only shows the cost of sales
+    xsga=pl.when(all_xsga).then(pl.col("xopr"))
+    .when(pl.col("xsga_reported").is_null() & (pl.col("cogs") > 0) & (pl.col("rest") > 0))
+    .then(pl.col("xopr") - pl.col("cogs"))
+    .when(pl.col("cogs").is_null()).then(pl.min_horizontal("xsga", "xopr"))
     .otherwise(pl.col("xsga")),
+    cogs=pl.when(all_xsga).then(0.0).otherwise(pl.col("cogs")),
   ).with_columns(
-    # Firms without a line for costs: other operating costs, if there are any
-    cogs=pl.coalesce(
-      "cogs",
-      pl.when(pl.col("xopr").is_not_null())
-      .then(pl.max_horizontal(pl.col("xopr") - zero("xsga"), pl.lit(0.0))),
-    ),
-    xsga=pl.when(pl.col("cogs").is_null())
-    .then(pl.min_horizontal("xsga", "xopr")).otherwise(pl.col("xsga")),
+    cogs=pl.when(pl.col("cogs").is_null() | (pl.col("xopr") > pl.col("cogs") + zero("xsga")))
+    .then(pl.max_horizontal(pl.col("xopr") - zero("xsga"), pl.lit(0.0))).otherwise(pl.col("cogs")),
+    xsga=pl.when(pl.col("cogs").is_not_null() & (pl.col("xopr") >= pl.col("cogs"))
+    & (pl.col("xopr") < pl.col("cogs") + zero("xsga"))).then(pl.col("xopr") - pl.col("cogs")).otherwise(pl.col("xsga")),
+  ).with_columns(
+    xopr=pl.coalesce("xopr", pl.col("cogs") + pl.col("xsga")),
+  ).with_columns(
+    # Not available for utilities (Compustat User's Guide 2003, pp. 235, 271)
+    cogs=pl.when(utility).then(pl.col("xopr")).otherwise(pl.col("cogs")),
+    xsga=pl.when(~utility).then(pl.col("xsga")),
+    xrd=pl.when(~utility).then(pl.col("xrd")),
     oiadp=pl.col("sale") - pl.col("xopr") - zero("dp"),
     xint=pl.max_horizontal(
       pl.coalesce(
@@ -1816,19 +2270,22 @@ def derive_items(df):
           .otherwise(0.0) - pl.col("net_interest"),
           pl.lit(0.0),
         ),
+        pl.when(pl.col("other_interest").is_not_null()).then(0.0),
       ) + zero("other_interest") + zero("lease_interest") + zero("capitalized_interest").abs(),
       "interest_incurred",
     ),
-    idit=pl.coalesce(
-      "idit", "idit_other", pl.when(pl.col("net_interest") > 0).then(pl.col("net_interest"))
-    ),
-    capx=pl.when(has_cash_flow).then(zero("capx") + zero("capx_other"))
+    idit=pl.coalesce("idit", "idit_other"),
+    # Without the real estate of REITs (Compustat User's Guide 2003, p. 32)
+    capx=pl.when(invests_in_real_estate & has_cash_flow).then(0.0)
     .otherwise(sum_if_any("capx", "capx_other")),
-    recch=-pl.coalesce(
-      sum_if_any("recch", "recch_other"), "recch_lines", pl.when(has_changes).then(0.0)
-    ),
-    invch=-pl.coalesce("invch", "invch_lines", pl.when(has_changes).then(0.0)),
-    apalch=pl.coalesce(sum_if_any("apalch", "apalch_other"), "apalch_lines"),
+    recch=-pl.when(~pl.col("recch_combined").fill_null(False))
+    .then(pl.coalesce("recch_lines", "recch")),
+    invch=-pl.when(~pl.col("invch_combined").fill_null(False))
+    .then(pl.coalesce("invch_lines", "invch")),
+    apalch=pl.when(~pl.col("apalch_combined").fill_null(False))
+    .then(pl.coalesce("apalch_lines", "apalch")),
+    txach=pl.when(~pl.col("txach_combined").fill_null(False))
+    .then(pl.coalesce("txach_lines", "txach")),
     restricted_cash=pl.coalesce("current_restricted", "restricted_cash"),
     # The list of tags or the words in the tags, whichever finds more
     rect=pl.max_horizontal(
@@ -1836,7 +2293,9 @@ def derive_items(df):
       + zero("current_other_receivables") + shown_receivables,
       zero("receivable_lines"),
     ) + zero("contract_asset") + zero("interest_receivable") - shown_receivables,
-    invt=pl.max_horizontal(zero("invt") + zero("contract_costs"), zero("inventory_lines")),
+    invt=pl.max_horizontal(zero("invt") + zero("contract_costs"), zero("inventory_lines"))
+    + pl.when(pl.col("sic").is_between(1000, 1499)).then(zero("supplies"))
+    .when(pl.col("sic").is_between(7810, 7829)).then(zero("film_lines")).otherwise(0.0),
     seq=pl.coalesce("equity", pl.col("equity_nci") - zero("minority_interest"))
     + zero("temporary_equity"),
     **{
@@ -1857,7 +2316,7 @@ def derive_items(df):
       pl.when(
         (pl.col("debt_long_lines") <= 1.0001 * (pl.col("liabilities") - zero("lct")))
         .fill_null(True)
-      ).then(pl.col("debt_long_lines")),
+      ).then(pl.col("debt_long_lines") - zero("due_soon")),
     ),
     dlc=pl.max_horizontal(
       "dlc",
@@ -1878,13 +2337,31 @@ def derive_items(df):
         - zero("redeemable_interest")
       ).clip(lower_bound=zero("lct")),
     ),
-    aoloch=pl.col("wcapch") - zero("recch") - zero("invch") - zero("apalch"),
+    aoloch=pl.col("wcapch") - zero("recch") - zero("invch") - zero("apalch")
+    - zero("txach"),
   )
-  return df
+  # Without a line, a change is only zero if the balance sheet shows no change (Compustat
+  # User's Guide 2003, pp. 4, 6, 137, 156)
+  balances = {
+    "recch": "rect", "invch": "invt", "apalch": "payables", "txach": "taxes_payable",
+  }
+  before = lambda c: zero(c).shift(1).over("cik", order_by=["fyear", "datadate"])
+  no_change = {
+    change: pl.col(change).is_null() & ~pl.col(f"{change}_combined").fill_null(False)
+    & has_changes & (zero(balance) == before(balance).fill_null(0))
+    for change, balance in balances.items()
+  }
+  return df.with_columns(
+    **{c: pl.when(rule).then(0.0).otherwise(pl.col(c)) for c, rule in no_change.items()},
+    zero_items=pl.concat_str(
+      "zero_items", *(pl.when(rule).then(pl.lit(c)) for c, rule in no_change.items()),
+      separator=",", ignore_nulls=True,
+    ).str.strip_chars(","),
+  )
 
 
 def adapt_financial_firms(df, facts):
-  """Replace items of financial firms, and drop those without a rule that works."""
+  """Apply the definitions for financial firms, which assume no zeros for missing lines."""
   sic = pl.col("sic")
   # Filers without a SIC code are mostly investment vehicles
   kinds = {
@@ -1894,32 +2371,70 @@ def adapt_financial_firms(df, facts):
     "reit": sic == 6798,
     "other": sic.is_null() | sic.is_between(6000, 6999),
   }
-  kind = pl.coalesce(pl.when(rule).then(pl.lit(k)) for k, rule in kinds.items())
+  zero = lambda c: pl.col(c).fill_null(0)
+  has = lambda c, item: pl.col(c).fill_null("").str.split(",").list.contains(item)
   wide = widen(facts, concepts(FINANCIAL_TAGS))
-  part = lambda c: pl.col(c) if c in wide.columns else pl.lit(None, pl.Float64)
-  # In contrast to TAGS, all parts of a sum have to exist
-  first = lambda choices: pl.coalesce(
-    sum(map(part, c)) if isinstance(c, tuple) else part(c) for c in choices
-  )
-  own = {name: first(choices) for name, choices in FINANCIAL_TAGS.items()}
-  df = df.with_columns(kind=kind).join(wide.select("adsh", **own), on="adsh", how="left")
-  for item in ITEMS:
-    allowed = [k for k, items in FINANCIAL_ITEMS.items() if item in items]
-    rules = [k for k in kinds if f"{k}_{item}" in FINANCIAL_TAGS]
-    # A missing line does not mean that revenues are zero
-    value = pl.col(item)
-    if item == "sale":
-      value = pl.when(~pl.col("zero_items").str.split(",").list.contains("sale")).then(value)
-    chain = pl.when(pl.col("kind").is_null()).then(pl.col(item))
-    for k in rules:
-      chain = chain.when(pl.col("kind") == k).then(pl.col(f"{k}_{item}"))
-    df = df.with_columns(chain.when(pl.col("kind").is_in(allowed)).then(value).alias(item))
+  own = {name: pick(wide.columns, choices) for name, choices in FINANCIAL_TAGS.items()}
+  df = df.with_columns(
+    kind=pl.coalesce(pl.when(rule).then(pl.lit(k)) for k, rule in kinds.items())
+  ).join(wide.select("adsh", **own), on="adsh", how="left")
   financial = pl.col("kind").is_not_null()
-  has = lambda c, item: pl.col(c).str.split(",").list.contains(item)
+  # The rules on material lines are for other firms
+  df = df.with_columns(
+    pl.when(~(financial & has("zero_items", i))).then(pl.col(i)).alias(i)
+    for i in (
+      "sale", "recch", "invch", "apalch", "txach", "xint", "ivst", "rect", "invt", "dltt",
+      "dlc",
+    )
+  )
+  bank = {
+    "sale": pl.coalesce(
+      pl.col("bank_income") + pl.col("bank_other_income"),
+      pl.col("bank_interest") + pl.col("bank_net_revenues"),
+    ),
+    "cogs": pl.col("bank_interest") + zero("bank_provision"),
+    "xsga": pl.col("bank_xsga"),
+    "xint": pl.col("bank_interest") - pl.col("bank_deposit_interest"),
+    "ch": pl.col("bank_ch"),
+    "che": pl.col("bank_ch") + zero("bank_deposits") + zero("bank_funds"),
+    "ivst": pl.when(pl.col("bank_ch").is_not_null())
+    .then(zero("bank_deposits") + zero("bank_funds")),
+    "rect": pl.col("bank_rect"),
+    "invt": pl.when(
+      pl.any_horizontal(pl.col("bank_held_for_sale", "bank_real_estate").is_not_null())
+    ).then(zero("bank_held_for_sale") + zero("bank_real_estate")),
+    "dltt": pl.when(pl.any_horizontal(pl.col("dltt", "bank_debt_long").is_not_null()))
+    .then(zero("dltt") + zero("bank_debt_long")),
+    "dlc": pl.max_horizontal("dlc", "bank_debt_short"),
+  }
+  rules = {
+    "bank": {**bank, "xopr": bank["cogs"] + bank["xsga"]},
+    "broker": {
+      "che": pl.col("che") + zero("broker_segregated"),
+      "ivst": pl.when(pl.col("broker_segregated").is_not_null())
+      .then(zero("ivst") + pl.col("broker_segregated")).otherwise(pl.col("ivst")),
+      "invt": pl.coalesce("broker_securities", "invt"),
+    },
+    # Equity income is a part of the sales of REITs (Compustat User's Guide 2003, p. 263)
+    "reit": {"sale": pl.col("sale") + zero("equity_income")},
+  }
+  for kind, items in rules.items():
+    df = df.with_columns(
+      pl.when(pl.col("kind") == kind).then(value).otherwise(pl.col(item)).alias(item)
+      for item, value in items.items()
+    )
+  df = df.with_columns(
+    pl.when(financial).then(pl.col("sale") - pl.col("xopr") - zero("dp"))
+    .otherwise(pl.col("oiadp")).alias("oiadp")
+  )
+  for kind, items in NOT_AVAILABLE.items():
+    df = df.with_columns(
+      pl.when((pl.col("kind") == kind).fill_null(False).not_()).then(pl.col(i)).alias(i)
+      for i in items
+    )
   return df.with_columns(
     zero_items=pl.when(~financial).then(pl.col("zero_items"))
     .when(has("zero_items", "txt")).then(pl.lit("txt")),
-    note_lines=pl.when(~financial).then(pl.col("note_lines")),
   ).drop("kind", *own)
 
 
@@ -1943,7 +2458,7 @@ def add_note_values(df, values):
       zero_items=assumed.list.set_difference(pl.col("looked_up").fill_null([])).list.join(","),
       note_lines=pl.concat_str("note_lines", joined("looked_up"), separator=",", ignore_nulls=True),
       # The residual changes with its components
-      aoloch=pl.col("wcapch") - pl.sum_horizontal("recch", "invch", "apalch"),
+      aoloch=pl.col("wcapch") - pl.sum_horizontal("recch", "invch", "apalch", "txach"),
     )
     .drop("looked_up")
   )
@@ -1968,13 +2483,16 @@ def main():
   facts, note_facts = collect_facts(tables, notes, filings)
   facts = correct_signs(facts, tables)
 
+  # Without the lines that combine several items
+  single = mark_combined(facts, tables["pre"])
+
   df = filings
   for part in (
-    map_items(facts, note_facts, filings),
+    map_items(single, note_facts, filings),
     excludes_depreciation(facts),
-    income_statement_lines(facts, tables["pre"]),
+    income_statement_lines(single, tables["pre"]),
     hidden_costs(facts, facts if note_facts is None else note_facts, tables["pre"]),
-    cash_flow_lines(facts, tables["pre"]),
+    cash_flow_lines(single, tables["pre"]),
     current_asset_lines(facts, tables["pre"]),
     balance_sheet_lines(facts, tables["pre"]),
     revenue_lines(facts, tables["pre"]),
