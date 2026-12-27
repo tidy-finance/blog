@@ -63,7 +63,7 @@ Most rules come from the [Compustat North America User's Guide](https://sites.bu
 
 - **Banks.** `sale` is interest income and fees (p. 262), `cogs` is interest expense and the provision for loan losses (p. 52), and `xsga` is the cost of labor, occupancy, and equipment (p. 270). `che` includes federal funds (p. 36), `rect` is net loans (p. 230), and `invt` is loans held for sale and foreclosed real estate (p. 154). `xint` excludes the interest on deposits, because it is a part of `cogs` (p. 52).
 - **Brokers.** `che` includes segregated cash and deposits at clearing houses (p. 37), and `invt` is the securities they own (p. 154).
-- **REITs.** `sale` includes equity income, and it is interest income and other revenues if a mortgage REIT shows no total (p. 263). `capx` excludes real estate (p. 32). The depreciation of real estate is not a part of `dp` (pp. 84 and 85), so it stays in `cogs`.
+- **REITs.** `sale` includes equity income (p. 263). The guide counts interest income as sales of finance companies (p. 263). It does not mention mortgage REITs, but they also lend money, so I treat them the same way if they show no total. `capx` excludes real estate (p. 32). The depreciation of real estate is not a part of `dp` (pp. 84 and 85), so it stays in `cogs`.
 
 These are the main rules. The top of [`prepare_sec_financials.py`](https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/prepare_sec_financials.py) lists the definitions and pages of all items.
 

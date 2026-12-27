@@ -108,7 +108,9 @@ Financial firms (Compustat User's Guide 2003):
           count for capx, which is thus zero (p. 32), and its depreciation is a part of
           cogs instead of dp (pp. 84-85)
   Finance companies and mortgage REITs
-          sale is interest income and other revenues, if they show no total (p. 263)
+          sale is interest income and other revenues, if they show no total. The guide
+          says so for finance companies (p. 263), but does not mention mortgage REITs,
+          which also lend money
 Utilities have no xsga and xrd (pp. 235, 271), and cogs holds all operating costs.
 
 The guide is from 2003, and some of its statements no longer describe Compustat:
@@ -182,7 +184,7 @@ TAGS = {
     "OtherAccruedLiabilitiesCurrent", "EmployeeRelatedLiabilitiesCurrent",
     "AccountsPayableAndOtherAccruedLiabilitiesCurrent",
   )],
-  # Revenues of finance companies and mortgage REITs (p. 263)
+  # Revenues of finance companies (p. 263) and, by analogy, mortgage REITs
   "interest_revenue": ["InterestAndDividendIncomeOperating", "InterestIncomeOperating"],
   "noninterest_revenue": ["NoninterestIncome"],
   # What REITs own (pp. 32, 84-85)
@@ -2542,7 +2544,7 @@ def main():
   df = df.select(
     KEYS + ITEMS + ["zero_items", pl.col("note_lines").alias("note_items")]
   ).with_columns(
-    pl.col("zero_items", "note_items").replace("", None)
+    pl.col("zero_items", "note_items").str.strip_chars(",").replace("", None)
   ).sort("cik", "fyear")
   df.write_parquet(args.output)
   print(f"Wrote {len(df)} rows of {df['cik'].n_unique()} firms to {args.output}")

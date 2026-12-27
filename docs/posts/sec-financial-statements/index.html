@@ -272,7 +272,7 @@ cookieconsent.run({
 
 <p>I build an open dataset of annual financial statements from SEC filings that uses Compustat variable names. I instructed Opus 5.6, an AI model by Anthropic, to implement the download and to research the checks against Compustat’s documentation. The dataset covers 13,735 firms and 90,130 firm-years from fiscal year 2011 to 2025. For non-financial firms, total assets, book equity, sales, net income, and operating cash flow are within 1% of Compustat for 97% to 99% of firm-years. Portfolio sorts on size, investment, and return on equity assign 99% of firm-years to the same quintile as Compustat. Items for which Compustat rearranges the reported numbers, such as the cost of goods sold, match less often. The totals of banks, insurers, and real estate investment trusts (REITs) agree as well, but their costs and debt often do not.</p>
 <p>You need neither a WRDS account nor an API key to use the data:</p>
-<div id="3f2073c2" class="cell" data-execution_count="1">
+<div id="7fc21129" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>financials <span class="op">=</span> pl.read_parquet(</span>
@@ -309,7 +309,7 @@ cookieconsent.run({
 <ul>
 <li><strong>Banks.</strong> <code>sale</code> is interest income and fees (p.&nbsp;262), <code>cogs</code> is interest expense and the provision for loan losses (p.&nbsp;52), and <code>xsga</code> is the cost of labor, occupancy, and equipment (p.&nbsp;270). <code>che</code> includes federal funds (p.&nbsp;36), <code>rect</code> is net loans (p.&nbsp;230), and <code>invt</code> is loans held for sale and foreclosed real estate (p.&nbsp;154). <code>xint</code> excludes the interest on deposits, because it is a part of <code>cogs</code> (p.&nbsp;52).</li>
 <li><strong>Brokers.</strong> <code>che</code> includes segregated cash and deposits at clearing houses (p.&nbsp;37), and <code>invt</code> is the securities they own (p.&nbsp;154).</li>
-<li><strong>REITs.</strong> <code>sale</code> includes equity income, and it is interest income and other revenues if a mortgage REIT shows no total (p.&nbsp;263). <code>capx</code> excludes real estate (p.&nbsp;32). The depreciation of real estate is not a part of <code>dp</code> (pp.&nbsp;84 and 85), so it stays in <code>cogs</code>.</li>
+<li><strong>REITs.</strong> <code>sale</code> includes equity income (p.&nbsp;263). The guide counts interest income as sales of finance companies (p.&nbsp;263). It does not mention mortgage REITs, but they also lend money, so I treat them the same way if they show no total. <code>capx</code> excludes real estate (p.&nbsp;32). The depreciation of real estate is not a part of <code>dp</code> (pp.&nbsp;84 and 85), so it stays in <code>cogs</code>.</li>
 </ul>
 <p>These are the main rules. The top of <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/prepare_sec_financials.py"><code>prepare_sec_financials.py</code></a> lists the definitions and pages of all items.</p>
 <p>Finding the right numbers takes more than definitions. Most firms reported their sales as <code>SalesRevenueNet</code> until a new accounting standard replaced the tag in 2018, and many firms invent their own tags. Opus 5.6 therefore also searches the tags for words such as <code>receivable</code> or <code>debt</code> and adds up the lines it finds in the relevant part of the statement. Nine large firms have their own list of tags because of unusual statement layouts, but the definitions are the same. Firms also report changes in working capital with the wrong sign, and I correct them if operating cash flow then adds up.</p>
@@ -348,7 +348,7 @@ cookieconsent.run({
 <section id="matching-the-data-to-compustat" class="level2">
 <h2 class="anchored" data-anchor-id="matching-the-data-to-compustat">Matching the data to Compustat</h2>
 <p>The comparison requires WRDS access. I download the same items from Compustat with the usual filters.</p>
-<div id="03bd983f" class="cell" data-execution_count="2">
+<div id="1ca002dd" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dotenv <span class="im">import</span> load_dotenv</span>
@@ -366,7 +366,7 @@ cookieconsent.run({
 <span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  database<span class="op">=</span><span class="st">"wrds"</span>,</span>
 <span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="109c8da0" class="cell" data-execution_count="4">
+<div id="f3e52dd3" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>items <span class="op">=</span> [</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"at"</span>, <span class="st">"act"</span>, <span class="st">"lct"</span>, <span class="st">"lt"</span>, <span class="st">"seq"</span>, <span class="st">"ch"</span>, <span class="st">"ivst"</span>, <span class="st">"che"</span>, <span class="st">"rect"</span>, <span class="st">"invt"</span>, <span class="st">"dltt"</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"dlc"</span>, <span class="st">"csho"</span>, <span class="st">"sale"</span>, <span class="st">"cogs"</span>, <span class="st">"xsga"</span>, <span class="st">"xrd"</span>, <span class="st">"oiadp"</span>, <span class="st">"xint"</span>, <span class="st">"idit"</span>, <span class="st">"pi"</span>,</span>
@@ -402,7 +402,7 @@ cookieconsent.run({
 <span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Both sources contain the SEC’s firm identifier (<code>cik</code>), so I join on <code>cik</code> and the month in which the fiscal year ends. I start with non-financial firms and exclude SIC codes from 6000 to 6999 in both sources.</p>
-<div id="01d2d090" class="cell" data-execution_count="5">
+<div id="52962942" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>is_financial <span class="op">=</span> pl.col(<span class="st">"sic"</span>).is_between(<span class="dv">6000</span>, <span class="dv">6999</span>).fill_null(<span class="va">True</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> match(compustat, sec):</span>
@@ -428,7 +428,7 @@ Matched:   41,390 firm-years, 4,941 firms</code></pre>
 <section id="how-often-do-the-items-agree" class="level2">
 <h2 class="anchored" data-anchor-id="how-often-do-the-items-agree">How often do the items agree?</h2>
 <p>For each item, I compute the share of firm-years in which the SEC value deviates by at most 1% or 5% from Compustat. A value that is missing in the SEC data counts as a disagreement.</p>
-<div id="1e9500ab" class="cell" data-execution_count="6">
+<div id="0b3a37b6" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> agrees(item, tolerance):</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  difference <span class="op">=</span> (pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}</span><span class="ss">_sec"</span>) <span class="op">-</span> pl.col(item)).<span class="bu">abs</span>()</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 0.01 is USD 10,000 and matters only for values close to zero</span></span>
@@ -541,7 +541,7 @@ Table&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat b
 <section id="do-firms-end-up-in-the-same-portfolio" class="level2">
 <h2 class="anchored" data-anchor-id="do-firms-end-up-in-the-same-portfolio">Do firms end up in the same portfolio?</h2>
 <p>For many applications, the rank of a firm matters more than the exact value. I sort firms into quintiles by eight common characteristics, once with each source and separately for each fiscal year, and compare the assignments.</p>
-<div id="2b1cf3e1" class="cell" data-execution_count="9">
+<div id="57aa9251" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> characteristics(suffix<span class="op">=</span><span class="st">""</span>):</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  col <span class="op">=</span> <span class="kw">lambda</span> item: pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}{</span>suffix<span class="sc">}</span><span class="ss">"</span>)</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> {</span>
