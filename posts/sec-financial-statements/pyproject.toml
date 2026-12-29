@@ -1,0 +1,14 @@
+# The environment of this post, independent of the one in the root folder.
+# To render the post, run this command in the root folder of the repository:
+#   uv run --project posts/sec-financial-statements quarto render posts/sec-financial-statements/index.qmd
+[project]
+name = "sec-financial-statements"
+version = "0.1.0"
+description = "Environment of the blog post on financial statements from the SEC"
+requires-python = ">=3.11"
+dependencies = [
+    "jupyter>=1.1.1",
+    "plotnine>=0.15.9",
+    "polars>=2.2.0",
+    "tidyfinance>=1.1.0",
+]

@@ -10,7 +10,7 @@ Dec 26, 2026
 
 Christoph Scheuch
 
-19 min
+23 min
 
 ### [The legacy pandas edition of Tidy Finance with Python (unmaintained archive)](posts/legacy-python-pandas/index.llms.md)
 

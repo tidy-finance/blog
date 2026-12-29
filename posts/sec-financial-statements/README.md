@@ -109,32 +109,32 @@ To keep only non-financial firms, use `df.filter(~pl.col("sic").is_between(6000,
 
 ## Comparison with Compustat
 
-Share of firm-years that differ by at most 1%, for 4,941 non-financial firms on NYSE, AMEX, and Nasdaq from 2011 to 2025. A value that is missing here but not in Compustat counts as a difference.
+Share of firm-years that differ by at most 1%, for 4,646 non-financial firms from 2011 to 2025 that are incorporated in the US and listed on NYSE, AMEX, or Nasdaq. A value that is missing here but not in Compustat counts as a difference.
 
 | Variables | Share |
 |---|---|
-| `at`, `act`, `lct`, `ch`, `lt` | 99% |
-| `oancf`, `txt`, `pi`, `ni`, `seq`, `sale` | 97% to 98% |
+| `at`, `act`, `lct`, `ch`, `lt`, `oancf` | 99% |
+| `txt`, `pi`, `ni`, `seq`, `sale` | 97% to 98% |
 | `invt`, `invch`, `che`, `dltt`, `ivst` | 91% to 95% |
 | `dlc`, `csho`, `txach`, `capx`, `recch`, `apalch` | 82% to 89% |
-| `xrd`, `rect`, `xint`, `dpc`, `dp` | 75% to 79% |
+| `xrd`, `rect`, `xint`, `dpc`, `dp` | 76% to 80% |
 | `xopr`, `idit` | 63% to 68% |
 | `aoloch`, `cogs`, `xsga`, `oiadp` | 51% to 58% |
 
 `xopr` is within 5% for 88% of firm-years, compared to 72% for `cogs` and 73% for `xsga`. For firms with positive equity, operating profitability, `(sale - xopr - xint) / seq`, has a rank correlation of 0.96 with the same ratio from Compustat.
 
-The same share for 1,378 financial firms:
+The same share for 1,355 financial US firms:
 
 | Variable | Banks | Brokers | Insurers | REITs |
 |---|---:|---:|---:|---:|
-| `at` | 99% | 99% | 100% | 99% |
-| `seq` | 98% | 96% | 98% | 93% |
-| `ni` | 98% | 97% | 99% | 92% |
-| `sale` | 81% | 77% | 80% | 62% |
-| `capx` | 90% | 80% | 64% | 82% |
-| `cogs` | 83% | 6% | 11% | 21% |
-| `dltt` | 13% | 42% | 47% | 40% |
-| `dlc` | 26% | 23% | 38% | 30% |
+| `at` | 99% | 100% | 100% | 99% |
+| `seq` | 98% | 97% | 99% | 93% |
+| `ni` | 98% | 98% | 99% | 92% |
+| `sale` | 80% | 76% | 84% | 61% |
+| `capx` | 90% | 79% | 69% | 82% |
+| `cogs` | 82% | 3% | 11% | 20% |
+| `dltt` | 13% | 41% | 48% | 40% |
+| `dlc` | 26% | 21% | 41% | 30% |
 
 Do not rely on the debt of financial firms, or on the costs of brokers, insurers, and REITs. The blog post covers more items.
 

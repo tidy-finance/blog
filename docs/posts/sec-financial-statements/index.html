@@ -270,20 +270,20 @@ cookieconsent.run({
 
 
 
-<p>I build an open dataset of annual financial statements from SEC filings that uses Compustat variable names. I instructed Opus 5.6, an AI model by Anthropic, to implement the download and to research the checks against Compustat’s documentation. The dataset covers 13,735 firms and 90,130 firm-years from fiscal year 2011 to 2025. For non-financial firms, total assets, book equity, sales, net income, and operating cash flow are within 1% of Compustat for 97% to 99% of firm-years. Portfolio sorts on size, investment, and return on equity assign 99% of firm-years to the same quintile as Compustat. Items for which Compustat rearranges the reported numbers, such as the cost of goods sold, match less often. The totals of banks, insurers, and real estate investment trusts (REITs) agree as well, but their costs and debt often do not.</p>
-<p>You need neither a WRDS account nor an API key to use the data:</p>
-<div id="7fc21129" class="cell" data-execution_count="1">
+<p>I build an open dataset of annual financial statements from SEC filings that uses Compustat variable names. I instructed Opus 5.6, an AI model by Anthropic, to implement the download and to research the checks against Compustat’s documentation. The final dataset covers 13,735 firms and 90,130 firm-years from fiscal year 2011 to 2025. For non-financial US firms, total assets, book equity, sales, net income, and operating cash flow are within 1% of Compustat for 97% to 99% of firm-years. Portfolio sorts on size, investment, and return on equity assign 99% of firm-years to the same quintile as Compustat. Items for which Compustat rearranges the reported numbers, such as the cost of goods sold, match less often. The totals of banks, insurers, and real estate investment trusts (REITs) agree as well, but their costs and debt often do not.</p>
+<p>You need neither a WRDS account nor an API key to use the data because I host them on Hugging Face:</p>
+<div id="1f089c37" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>financials <span class="op">=</span> pl.read_parquet(</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"hf://datasets/tidy-finance/financial-statements/financial_statements.parquet"</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"hf://datasets/tidy-finance/financial-statements/financial_statements.parquet"</span></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="from-sec-filings-to-compustat-items" class="level2">
 <h2 class="anchored" data-anchor-id="from-sec-filings-to-compustat-items">From SEC filings to Compustat items</h2>
 <p>Firms tag each number in their annual report (10-K) with a concept such as <code>Revenues</code> or <code>InventoryNet</code>. The SEC publishes these tagged numbers in two collections: the <a href="https://www.sec.gov/data-research/sec-markets-data/financial-statement-data-sets">Financial Statement Data Sets</a> contain the balance sheet, income statement, and cash flow statement, and the <a href="https://www.sec.gov/data-research/sec-markets-data/financial-statement-notes-data-sets">Financial Statement and Notes Data Sets</a> add the notes. Ian Gow pointed me to these collections, and his <a href="https://iangow.github.io/notes/cash-flows/">notes on cash flows</a> are a good introduction.</p>
-<p>The tags are the easy part. Firms choose among many tags for the same item, and Compustat does not simply copy what firms report. I therefore instructed Opus 5.6 to research how Compustat defines each item and to implement every rule that the filings allow, even if the match with Compustat gets worse. A rule without a source is not in the dataset.</p>
-<p>Most rules come from the <a href="https://sites.bu.edu/qm222projectcourse/files/2014/08/compustat_users_guide-2003.pdf">Compustat North America User’s Guide</a> by Standard &amp; Poor’s (S&amp;P) of August 2003. Opus 5.6 found no newer public document that defines all items. Page numbers without a document refer to Chapter 5 of this guide, and all page numbers are the printed ones, so you can verify each rule.</p>
+<p>The tags are the easy part. Firms choose among many tags for the same item, and Compustat does not simply copy what firms report. I therefore instructed Opus to research how Compustat defines each item and to implement every rule that the filings allow.</p>
+<p>Most rules come from the <a href="https://sites.bu.edu/qm222projectcourse/files/2014/08/compustat_users_guide-2003.pdf">Compustat North America User’s Guide</a> by Standard &amp; Poor’s (S&amp;P) of August 2003. Opus found no newer public document that defines all items. Page numbers without a document refer to Chapter 5 of this guide.</p>
 <p><strong>Balance sheet</strong></p>
 <ul>
 <li><strong>Debt includes leases.</strong> <code>dltt</code> and <code>dlc</code> contain finance leases (p.&nbsp;172) and operating leases (<a href="https://voices.uchicago.edu/yueranma/files/2017/01/lease.pdf">Ma, 2020</a>, p.&nbsp;1; <a href="https://www.columbia.edu/~dn75/ROU%20assets.pdf">Nissim, 2022</a>, p.&nbsp;7, footnote 9). Many firms disclose them only in the notes. If the notes say that a line for debt already includes the finance leases, I do not add them again.</li>
@@ -312,7 +312,7 @@ cookieconsent.run({
 <li><strong>REITs.</strong> <code>sale</code> includes equity income (p.&nbsp;263). The guide counts interest income as sales of finance companies (p.&nbsp;263). It does not mention mortgage REITs, but they also lend money, so I treat them the same way if they show no total. <code>capx</code> excludes real estate (p.&nbsp;32). The depreciation of real estate is not a part of <code>dp</code> (pp.&nbsp;84 and 85), so it stays in <code>cogs</code>.</li>
 </ul>
 <p>These are the main rules. The top of <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/prepare_sec_financials.py"><code>prepare_sec_financials.py</code></a> lists the definitions and pages of all items.</p>
-<p>Finding the right numbers takes more than definitions. Most firms reported their sales as <code>SalesRevenueNet</code> until a new accounting standard replaced the tag in 2018, and many firms invent their own tags. Opus 5.6 therefore also searches the tags for words such as <code>receivable</code> or <code>debt</code> and adds up the lines it finds in the relevant part of the statement. Nine large firms have their own list of tags because of unusual statement layouts, but the definitions are the same. Firms also report changes in working capital with the wrong sign, and I correct them if operating cash flow then adds up.</p>
+<p>Finding the right numbers takes more than definitions. Most firms reported their sales as <code>SalesRevenueNet</code> until a new accounting standard replaced the tag in 2018, and many firms invent their own tags. Opus therefore also searches the tags for words such as <code>receivable</code> or <code>debt</code> and adds up the lines it finds in the relevant part of the statement. Nine large firms have their own list of tags because of unusual statement layouts, but the definitions are the same. Firms also report changes in working capital with the wrong sign, and I correct them if operating cash flow then adds up.</p>
 <section id="where-i-deviate-from-the-guide" class="level3">
 <h3 class="anchored" data-anchor-id="where-i-deviate-from-the-guide">Where I deviate from the guide</h3>
 <p>The guide is more than 20 years old and not always consistent, which requires three decisions:</p>
@@ -331,140 +331,169 @@ cookieconsent.run({
 <li><code>csho</code> includes exchangeable shares and shares of benefit trusts (pp.&nbsp;42 and 43).</li>
 <li><code>oancf</code> includes dividends from affiliates that firms show elsewhere (p.&nbsp;183).</li>
 </ul>
-<p>Following the documentation costs some fit. If I replaced missing capital expenditures with zeros, <code>capx</code> would match in 90% instead of 87% of firm-years. If I used the share counts on the cover page of the filing, <code>csho</code> would match in 93% instead of 89%, but Compustat’s definition refers to the date of the balance sheet (p.&nbsp;42).</p>
+<p>Following the documentation costs some fit. If I replaced missing capital expenditures with zeros, <code>capx</code> would match in 90% instead of 87% of firm-years. If I used the share counts on the cover page of the filing, <code>csho</code> would match in 94% instead of 89%, but Compustat’s definition refers to the date of the balance sheet (p.&nbsp;42).</p>
 </section>
 <section id="how-to-get-the-data" class="level3">
 <h3 class="anchored" data-anchor-id="how-to-get-the-data">How to get the data</h3>
 <p>The SEC allows everyone to <a href="https://www.sec.gov/privacy.htm#dissemination">copy and distribute</a> the information on its website, so I can share the result. The dataset contains no Compustat values, and the SEC does not endorse it.</p>
-<p>The ticker comes from the cover page of each filing, so it is the ticker of that time. Firms only began to tag it between 2019 and 2021. For earlier filings, I use the name of the data file, which usually starts with the ticker. I only use the number of shares on the cover page to correct share counts that are off by a factor of a thousand or a million. The values are as first reported, so later restatements do not leak into earlier years.</p>
+<p>The ticker comes from the cover page of each filing, so it is the ticker of that time. Firms only began to tag it between 2019 and 2021. For earlier filings, I use the name of the data file, which usually starts with the ticker. I only use the number of shares on the cover page to correct share counts that are off by a factor of a thousand or a million.</p>
 <p>Two scripts create the dataset. The first one downloads 32 GB from the SEC and asks for your name and email address, which the SEC requires for automated downloads. The second one takes about two minutes on my laptop.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">bash</span> download_sec_files.sh sec_files</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> prepare_sec_financials.py <span class="at">--zips</span> sec_files/statements <span class="dt">\</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--notes-zips</span> sec_files/notes <span class="at">--note-values</span> note_values.csv <span class="dt">\</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--tickers</span> sec_files/company_tickers_exchange.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>You find both scripts, <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/download_sec_files.sh"><code>download_sec_files.sh</code></a> and <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/prepare_sec_financials.py"><code>prepare_sec_financials.py</code></a>, and <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/note_values.csv"><code>note_values.csv</code></a> next to this post. The last file contains 33 values that Opus 5.6 looked up in the notes of Chevron, Coca-Cola, and Nike, together with the filing of each value.</p>
+<p>You find both scripts, <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/download_sec_files.sh"><code>download_sec_files.sh</code></a> and <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/prepare_sec_financials.py"><code>prepare_sec_financials.py</code></a>, and <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/note_values.csv"><code>note_values.csv</code></a> on GitHub. The last file contains 33 values that Opus looked up in the notes of Chevron, Coca-Cola, and Nike, together with the filing of each value.</p>
 </section>
 </section>
 <section id="matching-the-data-to-compustat" class="level2">
 <h2 class="anchored" data-anchor-id="matching-the-data-to-compustat">Matching the data to Compustat</h2>
-<p>The comparison requires WRDS access. I download the same items from Compustat with the usual filters.</p>
-<div id="1ca002dd" class="cell" data-execution_count="2">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dotenv <span class="im">import</span> load_dotenv</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> plotnine <span class="im">import</span> <span class="op">*</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sqlalchemy <span class="im">import</span> create_engine, URL</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>load_dotenv()</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>wrds <span class="op">=</span> create_engine(URL.create(</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  drivername<span class="op">=</span><span class="st">"postgresql+psycopg2"</span>,</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  username<span class="op">=</span>os.getenv(<span class="st">"WRDS_USER"</span>),</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  password<span class="op">=</span>os.getenv(<span class="st">"WRDS_PASSWORD"</span>),</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  host<span class="op">=</span><span class="st">"wrds-pgdata.wharton.upenn.edu"</span>,</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  port<span class="op">=</span><span class="dv">9737</span>,</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  database<span class="op">=</span><span class="st">"wrds"</span>,</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The comparison requires WRDS access. I download the same items from Compustat with the <a href="https://www.tidy-finance.org/chapters/the-tidyfinance-package.html"><code>tidyfinance</code></a> package, which reads the login from the environment variables <code>WRDS_USER</code> and <code>WRDS_PASSWORD</code>. The package applies the usual filters and keeps the last annual report of each firm and calendar year. The option <code>only_usd</code> keeps reports in US dollars. I also keep only firms that are incorporated in the US (<code>fic</code>) and listed on NYSE, AMEX, or Nasdaq. Most foreign firms file a 20-F or 40-F instead of a 10-K, so the SEC data do not contain them. The filter also drops firms such as Accenture and Medtronic, which file a 10-K but are incorporated in Ireland.</p>
+<div id="d1f9703c" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tidyfinance <span class="im">as</span> tf</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> plotnine <span class="im">import</span> <span class="op">*</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="f3e52dd3" class="cell" data-execution_count="4">
+<div id="fc089bce" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>items <span class="op">=</span> [</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"at"</span>, <span class="st">"act"</span>, <span class="st">"lct"</span>, <span class="st">"lt"</span>, <span class="st">"seq"</span>, <span class="st">"ch"</span>, <span class="st">"ivst"</span>, <span class="st">"che"</span>, <span class="st">"rect"</span>, <span class="st">"invt"</span>, <span class="st">"dltt"</span>,</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"dlc"</span>, <span class="st">"csho"</span>, <span class="st">"sale"</span>, <span class="st">"cogs"</span>, <span class="st">"xsga"</span>, <span class="st">"xrd"</span>, <span class="st">"oiadp"</span>, <span class="st">"xint"</span>, <span class="st">"idit"</span>, <span class="st">"pi"</span>,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"txt"</span>, <span class="st">"ni"</span>, <span class="st">"dp"</span>, <span class="st">"dpc"</span>, <span class="st">"oancf"</span>, <span class="st">"capx"</span>, <span class="st">"recch"</span>, <span class="st">"invch"</span>, <span class="st">"apalch"</span>,</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"txach"</span>, <span class="st">"aoloch"</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>]</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>compustat_query <span class="op">=</span> <span class="ss">f"""</span></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="ss">  SELECT f.gvkey, f.cik, f.datadate, f.fyear, f.fic, c.sic, </span><span class="sc">{</span><span class="st">", "</span><span class="sc">.</span>join(<span class="st">"f."</span> <span class="op">+</span> i <span class="cf">for</span> i <span class="kw">in</span> items)<span class="sc">}</span></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="ss">  FROM comp.funda AS f</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="ss">  LEFT JOIN comp.company AS c ON f.gvkey = c.gvkey</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="ss">  WHERE f.indfmt = 'INDL' AND f.datafmt = 'STD' AND f.consol = 'C'</span></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="ss">    AND f.curcd = 'USD' AND f.fyear BETWEEN 2011 AND 2025</span></span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="ss">    AND f.exchg IN (11, 12, 14)</span></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="ss">    AND f.at &gt; 0 AND f.cik IS NOT NULL</span></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="ss">"""</span></span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>compustat <span class="op">=</span> (</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>  pl.read_database(</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    compustat_query, wrds, infer_schema_length<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    schema_overrides<span class="op">=</span>{<span class="st">"gvkey"</span>: pl.String, <span class="st">"cik"</span>: pl.String},</span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>  .with_columns(</span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    pl.col(<span class="st">"cik"</span>).cast(pl.Int64),</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    pl.col(<span class="st">"fyear"</span>, <span class="st">"sic"</span>).cast(pl.Int32),</span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    pl.col(items).cast(pl.Float64),</span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    month<span class="op">=</span>pl.col(<span class="st">"datadate"</span>).dt.strftime(<span class="st">"%Y-%m"</span>),</span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>  .with_columns(xopr<span class="op">=</span>pl.sum_horizontal(<span class="st">"cogs"</span>, <span class="st">"xsga"</span>))</span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>  <span class="co"># A few firms have several records that share one SEC identifier</span></span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>  .sort(<span class="st">"at"</span>, descending<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>  .unique([<span class="st">"cik"</span>, <span class="st">"month"</span>], keep<span class="op">=</span><span class="st">"first"</span>, maintain_order<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"at"</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"act"</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"lct"</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"lt"</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"seq"</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ch"</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ivst"</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"che"</span>,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"rect"</span>,</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"invt"</span>,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dltt"</span>,</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dlc"</span>,</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"csho"</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"sale"</span>,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"cogs"</span>,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"xsga"</span>,</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"xrd"</span>,</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"oiadp"</span>,</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"xint"</span>,</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"idit"</span>,</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">"pi"</span>,</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">"txt"</span>,</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ni"</span>,</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dp"</span>,</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dpc"</span>,</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="st">"oancf"</span>,</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>    <span class="st">"capx"</span>,</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    <span class="st">"recch"</span>,</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>    <span class="st">"invch"</span>,</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>    <span class="st">"apalch"</span>,</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>    <span class="st">"txach"</span>,</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>    <span class="st">"aoloch"</span>,</span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>compustat <span class="op">=</span> (</span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>    tf.download_data(</span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>        <span class="st">"WRDS"</span>,</span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>        <span class="st">"compustat_annual"</span>,</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Fiscal years 2011 to 2025</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>        start_date<span class="op">=</span><span class="st">"2011-06-01"</span>,</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>        end_date<span class="op">=</span><span class="st">"2026-05-31"</span>,</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>        additional_columns<span class="op">=</span>[<span class="st">"cik"</span>, <span class="st">"fic"</span>, <span class="st">"fyear"</span>, <span class="st">"exchg"</span>, <span class="st">"sich"</span>, <span class="op">*</span>items],</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>        only_usd<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>        quiet<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"fic"</span>) <span class="op">==</span> <span class="st">"USA"</span>,</span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"exchg"</span>).is_in([<span class="dv">11</span>, <span class="dv">12</span>, <span class="dv">14</span>]),  <span class="co"># NYSE, AMEX, and Nasdaq</span></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"at"</span>) <span class="op">&gt;</span> <span class="dv">0</span>,</span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>    .drop_nulls(<span class="st">"cik"</span>)</span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>    .with_columns(</span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"cik"</span>).cast(pl.Int64),</span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>        sic<span class="op">=</span>pl.col(<span class="st">"sich"</span>),</span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>        month<span class="op">=</span>pl.col(<span class="st">"datadate"</span>).dt.strftime(<span class="st">"%Y-%m"</span>),</span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>    .with_columns(xopr<span class="op">=</span>pl.sum_horizontal(<span class="st">"cogs"</span>, <span class="st">"xsga"</span>))</span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>    <span class="co"># A few firms have several records that share one SEC identifier</span></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"at"</span>, descending<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>    .unique([<span class="st">"cik"</span>, <span class="st">"month"</span>], keep<span class="op">=</span><span class="st">"first"</span>, maintain_order<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Both sources contain the SEC’s firm identifier (<code>cik</code>), so I join on <code>cik</code> and the month in which the fiscal year ends. I start with non-financial firms and exclude SIC codes from 6000 to 6999 in both sources.</p>
-<div id="52962942" class="cell" data-execution_count="5">
+<p>Both sources contain the SEC’s firm identifier (<code>cik</code>), so I join on <code>cik</code> and the month in which the fiscal year ends. I start with non-financial firms and exclude SIC codes from 6000 to 6999 and missing codes in both sources.</p>
+<div id="91c20ab3" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>is_financial <span class="op">=</span> pl.col(<span class="st">"sic"</span>).is_between(<span class="dv">6000</span>, <span class="dv">6999</span>).fill_null(<span class="va">True</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> match(compustat, sec):</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> compustat.join(</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    sec.with_columns(month<span class="op">=</span>pl.col(<span class="st">"datadate"</span>).dt.strftime(<span class="st">"%Y-%m"</span>)),</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    on<span class="op">=</span>[<span class="st">"cik"</span>, <span class="st">"month"</span>], suffix<span class="op">=</span><span class="st">"_sec"</span>,</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>non_financial <span class="op">=</span> compustat.<span class="bu">filter</span>(<span class="op">~</span>is_financial)</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> match(non_financial, financials.<span class="bu">filter</span>(<span class="op">~</span>is_financial))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> match(compustat, sec):</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> compustat.join(</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        sec.with_columns(month<span class="op">=</span>pl.col(<span class="st">"datadate"</span>).dt.strftime(<span class="st">"%Y-%m"</span>)),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        on<span class="op">=</span>[<span class="st">"cik"</span>, <span class="st">"month"</span>],</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        suffix<span class="op">=</span><span class="st">"_sec"</span>,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Compustat: </span><span class="sc">{</span>non_financial<span class="sc">.</span>height<span class="sc">:,}</span><span class="ss"> firm-years, "</span></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span>non_financial[<span class="st">'gvkey'</span>]<span class="sc">.</span>n_unique()<span class="sc">:,}</span><span class="ss"> firms"</span>)</span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Matched:   </span><span class="sc">{</span>comparison<span class="sc">.</span>height<span class="sc">:,}</span><span class="ss"> firm-years, "</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span>comparison[<span class="st">'gvkey'</span>]<span class="sc">.</span>n_unique()<span class="sc">:,}</span><span class="ss"> firms"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>non_financial <span class="op">=</span> compustat.<span class="bu">filter</span>(<span class="op">~</span>is_financial)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> match(non_financial, financials.<span class="bu">filter</span>(<span class="op">~</span>is_financial))</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Compustat: </span><span class="sc">{</span>non_financial<span class="sc">.</span>height<span class="sc">:,}</span><span class="ss"> firm-years, "</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"</span><span class="sc">{</span>non_financial[<span class="st">'gvkey'</span>]<span class="sc">.</span>n_unique()<span class="sc">:,}</span><span class="ss"> firms"</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Matched:   </span><span class="sc">{</span>comparison<span class="sc">.</span>height<span class="sc">:,}</span><span class="ss"> firm-years, "</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"</span><span class="sc">{</span>comparison[<span class="st">'gvkey'</span>]<span class="sc">.</span>n_unique()<span class="sc">:,}</span><span class="ss"> firms"</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Compustat: 57,582 firm-years, 6,642 firms
-Matched:   41,390 firm-years, 4,941 firms</code></pre>
+<pre><code>Compustat: 44,633 firm-years, 4,892 firms
+Matched:   39,313 firm-years, 4,646 firms</code></pre>
 </div>
 </div>
-<p>The SEC data cover 72% of the firm-years. Two thirds of the missing firm-years belong to foreign firms, most of which file a 20-F or 40-F instead of a 10-K. If your sample contains only firms incorporated in the US, the coverage is 85% until 2020 and 93% afterwards. Three quarters of the missing US firm-years until 2020 precede the first 10-K of the firm in the SEC data, for example, because Compustat adds the years before an initial public offering.</p>
+<p>The SEC data cover 88% of the firm-years: 85% until 2020 and 93% afterwards. Four fifths of the missing firm-years until 2020 precede the first 10-K of the firm in the SEC data, for example, because Compustat adds the years before an initial public offering.</p>
 </section>
 <section id="how-often-do-the-items-agree" class="level2">
 <h2 class="anchored" data-anchor-id="how-often-do-the-items-agree">How often do the items agree?</h2>
 <p>For each item, I compute the share of firm-years in which the SEC value deviates by at most 1% or 5% from Compustat. A value that is missing in the SEC data counts as a disagreement.</p>
-<div id="0b3a37b6" class="cell" data-execution_count="6">
+<div id="2fb98b67" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> agrees(item, tolerance):</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  difference <span class="op">=</span> (pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}</span><span class="ss">_sec"</span>) <span class="op">-</span> pl.col(item)).<span class="bu">abs</span>()</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 0.01 is USD 10,000 and matters only for values close to zero</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  limit <span class="op">=</span> pl.max_horizontal(pl.lit(<span class="fl">0.01</span>), tolerance <span class="op">*</span> pl.col(item).<span class="bu">abs</span>())</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> (difference <span class="op">&lt;=</span> limit).fill_null(<span class="va">False</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    difference <span class="op">=</span> (pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}</span><span class="ss">_sec"</span>) <span class="op">-</span> pl.col(item)).<span class="bu">abs</span>()</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 0.01 is USD 10,000 and matters only for values close to zero</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    limit <span class="op">=</span> pl.max_horizontal(pl.lit(<span class="fl">0.01</span>), tolerance <span class="op">*</span> pl.col(item).<span class="bu">abs</span>())</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (difference <span class="op">&lt;=</span> limit).fill_null(<span class="va">False</span>)</span>
 <span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>agreement <span class="op">=</span> pl.concat([</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  comparison.<span class="bu">filter</span>(pl.col(item).is_not_null()).select(</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    item<span class="op">=</span>pl.lit(item),</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    within<span class="op">=</span>pl.lit(<span class="ss">f"</span><span class="sc">{</span>tolerance<span class="sc">:.0%}</span><span class="ss">"</span>),</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    share<span class="op">=</span>agrees(item, tolerance).mean(),</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  ).head(<span class="dv">1</span>)</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> item <span class="kw">in</span> items <span class="op">+</span> [<span class="st">"xopr"</span>] <span class="cf">for</span> tolerance <span class="kw">in</span> (<span class="fl">0.01</span>, <span class="fl">0.05</span>)</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>agreement <span class="op">=</span> pl.concat(</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    [</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        comparison.<span class="bu">filter</span>(pl.col(item).is_not_null())</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        .select(</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>            item<span class="op">=</span>pl.lit(item),</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>            within<span class="op">=</span>pl.lit(<span class="ss">f"</span><span class="sc">{</span>tolerance<span class="sc">:.0%}</span><span class="ss">"</span>),</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>            share<span class="op">=</span>agrees(item, tolerance).mean(),</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        .head(<span class="dv">1</span>)</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> item <span class="kw">in</span> items <span class="op">+</span> [<span class="st">"xopr"</span>]</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> tolerance <span class="kw">in</span> (<span class="fl">0.01</span>, <span class="fl">0.05</span>)</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div id="cell-fig-agreement" class="cell" data-execution_count="7">
 <div class="cell-output cell-output-display" data-execution_count="6">
 <div id="fig-agreement" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is at 57 percent, xsga at 52 percent, and oiadp at 51 percent.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-agreement-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="index_files/figure-html/fig-agreement-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat."><img src="index_files/figure-html/fig-agreement-output-1.png" alt="Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is at 57 percent, xsga at 52 percent, and oiadp at 51 percent." width="2100" height="2100" class="figure-img"></a>
+<a href="index_files/figure-html/fig-agreement-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial US firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat."><img src="index_files/figure-html/fig-agreement-output-1.png" alt="Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is at 57 percent, xsga at 52 percent, and oiadp at 51 percent." width="2100" height="2100" class="figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-agreement-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat.
+Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial US firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p><a href="#fig-agreement" class="quarto-xref">Figure&nbsp;1</a> shows four groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 97% to 98%. Items with several plausible tags or components, such as debt, inventory, cash, shares, and capital expenditures, agree in 87% to 95%. The changes in receivables, inventories, payables, and income taxes agree in 82% to 93%. Research and development, interest expense, receivables, and depreciation do worse, at 75% to 79%.</p>
+<p><a href="#fig-agreement" class="quarto-xref">Figure&nbsp;1</a> shows four groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 97% to 98%. Items with several plausible tags or components, such as debt, inventory, cash, shares, and capital expenditures, agree in 87% to 95%. The changes in receivables, inventories, payables, and income taxes agree in 82% to 93%. Research and development, interest expense, receivables, and depreciation do worse, at 76% to 80%.</p>
 <p>The last group contains items that Compustat constructs. <code>cogs</code> matches in 57%, <code>xsga</code> in 52%, and operating income in 51% of firm-years, because Compustat reallocates costs. The guide describes this reallocation with lists of examples, which leave many cases open. The sum of the costs hides much of it: <code>xopr</code> is within 5% of Compustat in 88% of firm-years, compared to 72% for <code>cogs</code> and 73% for <code>xsga</code>. Interest income matches in 63%, because I leave it empty if a firm does not show it on a line of its own. The other changes in working capital, <code>aoloch</code>, match in 58%, because they are the remainder after all other changes.</p>
 <p>The notes are worth the extra 26 GB. Without them, the share of firm-years within 1% of Compustat falls from 91% to 84% for long-term debt and from 89% to 75% for short-term debt.</p>
 <div id="tbl-periods" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="8">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-periods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1%, by fiscal year. The sample contains non-financial firms on NYSE, AMEX, and Nasdaq.
+Table&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1%, by fiscal year. The sample contains non-financial US firms on NYSE, AMEX, and Nasdaq.
 </figcaption>
 <div aria-describedby="tbl-periods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="cell caption-top table table-sm table-striped small">
@@ -503,13 +532,13 @@ Table&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat b
 <td style="text-align: right;">98%</td>
 <td style="text-align: right;">98%</td>
 <td style="text-align: right;">76%</td>
-<td style="text-align: right;">85%</td>
+<td style="text-align: right;">86%</td>
 <td style="text-align: right;">93%</td>
 <td style="text-align: right;">91%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">2018 to 2020</td>
-<td style="text-align: right;">99%</td>
+<td style="text-align: right;">100%</td>
 <td style="text-align: right;">97%</td>
 <td style="text-align: right;">97%</td>
 <td style="text-align: right;">98%</td>
@@ -536,55 +565,71 @@ Table&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat b
 </div>
 </figure>
 </div>
-<p><a href="#tbl-periods" class="quarto-xref">Table&nbsp;1</a> shows that the totals of the older years are as reliable as those of the recent ones. Sales improve from 96% to 98%, and research and development from 76% to 82%. Receivables get worse, from 85% to 73%, a decline that starts with the new accounting standard for revenue in 2018. Debt loses two to four percentage points at the same time.</p>
+<p><a href="#tbl-periods" class="quarto-xref">Table&nbsp;1</a> shows that the totals of the older years are as reliable as those of the recent ones. Sales improve from 96% to 98%, and research and development from 76% to 82%. Receivables get worse, from 86% to 73%, a decline that starts with the new accounting standard for revenue in 2018. Debt loses two to four percentage points at the same time.</p>
 </section>
 <section id="do-firms-end-up-in-the-same-portfolio" class="level2">
 <h2 class="anchored" data-anchor-id="do-firms-end-up-in-the-same-portfolio">Do firms end up in the same portfolio?</h2>
-<p>For many applications, the rank of a firm matters more than the exact value. I sort firms into quintiles by eight common characteristics, once with each source and separately for each fiscal year, and compare the assignments.</p>
-<div id="57aa9251" class="cell" data-execution_count="9">
+<p>For many applications, the rank of a firm matters more than the exact value. I use <code>tidyfinance</code> to sort firms into quintiles by eight common characteristics, once with each source and separately for each fiscal year, and compare the assignments.</p>
+<div id="431321eb" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> characteristics(suffix<span class="op">=</span><span class="st">""</span>):</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  col <span class="op">=</span> <span class="kw">lambda</span> item: pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}{</span>suffix<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> {</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Size (total assets)"</span>: col(<span class="st">"at"</span>),</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Book equity"</span>: col(<span class="st">"seq"</span>),</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Investment"</span>: col(<span class="st">"at"</span>) <span class="op">/</span> col(<span class="st">"at_lag"</span>) <span class="op">-</span> <span class="dv">1</span>,</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Return on equity"</span>: col(<span class="st">"ni"</span>) <span class="op">/</span> col(<span class="st">"seq"</span>),</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Cash flow to assets"</span>: col(<span class="st">"oancf"</span>) <span class="op">/</span> col(<span class="st">"at"</span>),</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Operating profitability"</span>:</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>      (col(<span class="st">"sale"</span>) <span class="op">-</span> col(<span class="st">"xopr"</span>) <span class="op">-</span> col(<span class="st">"xint"</span>).fill_null(<span class="dv">0</span>)) <span class="op">/</span> col(<span class="st">"seq"</span>),</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Gross profitability"</span>: (col(<span class="st">"sale"</span>) <span class="op">-</span> col(<span class="st">"cogs"</span>)) <span class="op">/</span> col(<span class="st">"at"</span>),</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Leverage"</span>: (col(<span class="st">"dltt"</span>) <span class="op">+</span> col(<span class="st">"dlc"</span>)) <span class="op">/</span> col(<span class="st">"at"</span>),</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>lagged <span class="op">=</span> comparison.select(</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">"gvkey"</span>, pl.col(<span class="st">"fyear"</span>) <span class="op">+</span> <span class="dv">1</span>, at_lag<span class="op">=</span><span class="st">"at"</span>, at_lag_sec<span class="op">=</span><span class="st">"at_sec"</span></span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>panel <span class="op">=</span> (</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>  comparison.join(lagged, on<span class="op">=</span>[<span class="st">"gvkey"</span>, <span class="st">"fyear"</span>], how<span class="op">=</span><span class="st">"left"</span>)</span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>  .<span class="bu">filter</span>((pl.col(<span class="st">"seq"</span>) <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">&amp;</span> (pl.col(<span class="st">"seq_sec"</span>) <span class="op">&gt;</span> <span class="dv">0</span>))</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> quintile(column):</span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>  rank <span class="op">=</span> pl.col(column).rank(<span class="st">"ordinal"</span>).over(<span class="st">"fyear"</span>)</span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> ((rank <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> <span class="dv">5</span> <span class="op">//</span> pl.<span class="bu">len</span>().over(<span class="st">"fyear"</span>)).cast(pl.Int64)</span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>sorts <span class="op">=</span> pl.concat([</span>
-<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>  panel.select(<span class="st">"fyear"</span>, compustat<span class="op">=</span>value, sec<span class="op">=</span>characteristics(<span class="st">"_sec"</span>)[name])</span>
-<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>  .<span class="bu">filter</span>(pl.col(<span class="st">"compustat"</span>).is_finite() <span class="op">&amp;</span> pl.col(<span class="st">"sec"</span>).is_finite())</span>
-<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>  .with_columns(distance<span class="op">=</span>(quintile(<span class="st">"compustat"</span>) <span class="op">-</span> quintile(<span class="st">"sec"</span>)).<span class="bu">abs</span>())</span>
-<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>  .select(</span>
-<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>    characteristic<span class="op">=</span>pl.lit(name),</span>
-<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>    same<span class="op">=</span>(pl.col(<span class="st">"distance"</span>) <span class="op">==</span> <span class="dv">0</span>).mean(),</span>
-<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>    neighbor<span class="op">=</span>(pl.col(<span class="st">"distance"</span>) <span class="op">&lt;=</span> <span class="dv">1</span>).mean(),</span>
-<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>    correlation<span class="op">=</span>pl.corr(<span class="st">"compustat"</span>, <span class="st">"sec"</span>, method<span class="op">=</span><span class="st">"spearman"</span>),</span>
-<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>  ).head(<span class="dv">1</span>)</span>
-<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> name, value <span class="kw">in</span> characteristics().items()</span>
-<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    col <span class="op">=</span> <span class="kw">lambda</span> item: pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}{</span>suffix<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Size (total assets)"</span>: col(<span class="st">"at"</span>),</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Book equity"</span>: col(<span class="st">"seq"</span>),</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Investment"</span>: col(<span class="st">"at"</span>) <span class="op">/</span> col(<span class="st">"at_lag"</span>) <span class="op">-</span> <span class="dv">1</span>,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Return on equity"</span>: col(<span class="st">"ni"</span>) <span class="op">/</span> col(<span class="st">"seq"</span>),</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Cash flow to assets"</span>: col(<span class="st">"oancf"</span>) <span class="op">/</span> col(<span class="st">"at"</span>),</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Operating profitability"</span>: (</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>            col(<span class="st">"sale"</span>) <span class="op">-</span> col(<span class="st">"xopr"</span>) <span class="op">-</span> col(<span class="st">"xint"</span>).fill_null(<span class="dv">0</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        <span class="op">/</span> col(<span class="st">"seq"</span>),</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Gross profitability"</span>: (col(<span class="st">"sale"</span>) <span class="op">-</span> col(<span class="st">"cogs"</span>)) <span class="op">/</span> col(<span class="st">"at"</span>),</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Leverage"</span>: (col(<span class="st">"dltt"</span>) <span class="op">+</span> col(<span class="st">"dlc"</span>)) <span class="op">/</span> col(<span class="st">"at"</span>),</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>lagged <span class="op">=</span> comparison.select(</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"gvkey"</span>, pl.col(<span class="st">"fyear"</span>) <span class="op">+</span> <span class="dv">1</span>, at_lag<span class="op">=</span><span class="st">"at"</span>, at_lag_sec<span class="op">=</span><span class="st">"at_sec"</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>panel <span class="op">=</span> comparison.join(lagged, on<span class="op">=</span>[<span class="st">"gvkey"</span>, <span class="st">"fyear"</span>], how<span class="op">=</span><span class="st">"left"</span>).<span class="bu">filter</span>(</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    (pl.col(<span class="st">"seq"</span>) <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">&amp;</span> (pl.col(<span class="st">"seq_sec"</span>) <span class="op">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>quintiles <span class="op">=</span> tf.breakpoint_options(n_portfolios<span class="op">=</span><span class="dv">5</span>)</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> assign_quintiles(year):</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> year.with_columns(</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>        tf.assign_portfolio(year, source, quintiles).alias(<span class="ss">f"</span><span class="sc">{</span>source<span class="sc">}</span><span class="ss">_quintile"</span>)</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> source <span class="kw">in</span> (<span class="st">"compustat"</span>, <span class="st">"sec"</span>)</span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>sorts <span class="op">=</span> pl.concat(</span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>    [</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>        panel.select(<span class="st">"fyear"</span>, compustat<span class="op">=</span>value, sec<span class="op">=</span>characteristics(<span class="st">"_sec"</span>)[name])</span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>        .<span class="bu">filter</span>(pl.col(<span class="st">"compustat"</span>).is_finite() <span class="op">&amp;</span> pl.col(<span class="st">"sec"</span>).is_finite())</span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>        .group_by(<span class="st">"fyear"</span>)</span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>        .map_groups(assign_quintiles)</span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>        .with_columns(</span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>            distance<span class="op">=</span>(pl.col(<span class="st">"compustat_quintile"</span>) <span class="op">-</span> pl.col(<span class="st">"sec_quintile"</span>)).<span class="bu">abs</span>()</span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>        .select(</span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>            characteristic<span class="op">=</span>pl.lit(name),</span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>            same<span class="op">=</span>(pl.col(<span class="st">"distance"</span>) <span class="op">==</span> <span class="dv">0</span>).mean(),</span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>            neighbor<span class="op">=</span>(pl.col(<span class="st">"distance"</span>) <span class="op">&lt;=</span> <span class="dv">1</span>).mean(),</span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>            correlation<span class="op">=</span>pl.corr(<span class="st">"compustat"</span>, <span class="st">"sec"</span>, method<span class="op">=</span><span class="st">"spearman"</span>),</span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a>        .head(<span class="dv">1</span>)</span>
+<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> name, value <span class="kw">in</span> characteristics().items()</span>
+<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div id="tbl-sorts" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="10">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-sorts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;2: Quintile assignments based on SEC data and Compustat. The sample contains firm-years with positive book equity in both sources. The columns report the share of firm-years in the same quintile, the share in the same or a neighboring quintile, and the rank correlation of the characteristic across the two sources.
+Table&nbsp;2: Quintile assignments based on SEC data and Compustat. The sample contains firm-years of non-financial US firms with positive book equity in both sources. The columns report the share of firm-years in the same quintile, the share in the same or a neighboring quintile, and the rank correlation of the characteristic across the two sources.
 </figcaption>
 <div aria-describedby="tbl-sorts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="cell caption-top table table-sm table-striped small">
@@ -611,19 +656,19 @@ Table&nbsp;2: Quintile assignments based on SEC data and Compustat. The sample c
 </tr>
 <tr class="even">
 <td style="text-align: left;">Book equity</td>
-<td style="text-align: right;">99.2%</td>
-<td style="text-align: right;">99.9%</td>
+<td style="text-align: right;">99.3%</td>
+<td style="text-align: right;">100.0%</td>
 <td style="text-align: right;">1.00</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Investment</td>
 <td style="text-align: right;">99.4%</td>
-<td style="text-align: right;">99.8%</td>
+<td style="text-align: right;">99.9%</td>
 <td style="text-align: right;">1.00</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Return on equity</td>
-<td style="text-align: right;">99.0%</td>
+<td style="text-align: right;">99.1%</td>
 <td style="text-align: right;">99.8%</td>
 <td style="text-align: right;">1.00</td>
 </tr>
@@ -635,19 +680,19 @@ Table&nbsp;2: Quintile assignments based on SEC data and Compustat. The sample c
 </tr>
 <tr class="even">
 <td style="text-align: left;">Operating profitability</td>
-<td style="text-align: right;">88.8%</td>
+<td style="text-align: right;">88.7%</td>
 <td style="text-align: right;">98.2%</td>
 <td style="text-align: right;">0.96</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Gross profitability</td>
-<td style="text-align: right;">81.5%</td>
+<td style="text-align: right;">81.6%</td>
 <td style="text-align: right;">95.3%</td>
 <td style="text-align: right;">0.89</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Leverage</td>
-<td style="text-align: right;">93.9%</td>
+<td style="text-align: right;">89.7%</td>
 <td style="text-align: right;">98.9%</td>
 <td style="text-align: right;">0.98</td>
 </tr>
@@ -657,7 +702,7 @@ Table&nbsp;2: Quintile assignments based on SEC data and Compustat. The sample c
 </figure>
 </div>
 <p><a href="#tbl-sorts" class="quarto-xref">Table&nbsp;2</a> shows that the sorting variables of the Fama and French five-factor model that rely on accounting data hold up well. Investment and book equity assign almost all firms to the same quintile. Operating profitability agrees in 89% of firm-years, and 98% of firm-years are at most one quintile apart. Gross profitability is the weakest characteristic at 82%, because it depends on the split between <code>cogs</code> and <code>xsga</code>.</p>
-<p>Leverage puts 94% of firm-years in the same quintile, but debt still needs some care. My rules do not catch all borrowings. Some manufacturers with a financing arm report debt only by segment. I add up the segments, which works for General Motors and Caterpillar in most years, but not for Paccar or for Ford before 2018. I would not use the data to study capital structure without a closer look at the debt items.</p>
+<p>Leverage puts 90% of firm-years in the same quintile. Until 2018, 20% of the firms have no debt, so the first breakpoint is zero or just above it. A small difference between the sources then moves all firms without debt to another quintile in one of them. Since 2019, operating leases count as debt, and 93% of firm-years agree. Debt still needs some care, because my rules do not catch all borrowings. Some manufacturers with a financing arm report debt only by segment. I add up the segments, which works for General Motors and Caterpillar in most years, but not for Paccar or for Ford before 2018. I would not use the data to study capital structure without a closer look at the debt items.</p>
 </section>
 <section id="banks-insurers-and-reits" class="level2">
 <h2 class="anchored" data-anchor-id="banks-insurers-and-reits">Banks, insurers, and REITs</h2>
@@ -665,7 +710,7 @@ Table&nbsp;2: Quintile assignments based on SEC data and Compustat. The sample c
 <div id="tbl-financials" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="11">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-financials-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table&nbsp;3: Share of firm-years in which the SEC data deviate from Compustat by at most 1%. The sample contains financial firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. Banks have SIC codes from 6000 to 6199, brokers from 6200 to 6299, insurers from 6300 to 6499, and REITs 6798. A dash marks items for which Compustat has a value in fewer than half of the firm-years.
+Table&nbsp;3: Share of firm-years in which the SEC data deviate from Compustat by at most 1%. The sample contains financial US firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. Banks have SIC codes from 6000 to 6199, brokers from 6200 to 6299, insurers from 6300 to 6499, and REITs 6798. A dash marks items for which Compustat has a value in fewer than half of the firm-years.
 </figcaption>
 <div aria-describedby="tbl-financials-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="cell caption-top table table-sm table-striped small">
@@ -682,42 +727,42 @@ Table&nbsp;3: Share of firm-years in which the SEC data deviate from Compustat b
 <tr class="odd">
 <td style="text-align: left;"><code>at</code></td>
 <td style="text-align: right;">99%</td>
-<td style="text-align: right;">99%</td>
+<td style="text-align: right;">100%</td>
 <td style="text-align: right;">100%</td>
 <td style="text-align: right;">99%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>lt</code></td>
 <td style="text-align: right;">99%</td>
-<td style="text-align: right;">99%</td>
+<td style="text-align: right;">100%</td>
 <td style="text-align: right;">100%</td>
 <td style="text-align: right;">98%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>seq</code></td>
 <td style="text-align: right;">98%</td>
-<td style="text-align: right;">96%</td>
-<td style="text-align: right;">98%</td>
+<td style="text-align: right;">97%</td>
+<td style="text-align: right;">99%</td>
 <td style="text-align: right;">93%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>ni</code></td>
 <td style="text-align: right;">98%</td>
-<td style="text-align: right;">97%</td>
+<td style="text-align: right;">98%</td>
 <td style="text-align: right;">99%</td>
 <td style="text-align: right;">92%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>pi</code></td>
 <td style="text-align: right;">98%</td>
-<td style="text-align: right;">98%</td>
-<td style="text-align: right;">98%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">99%</td>
 <td style="text-align: right;">88%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>txt</code></td>
 <td style="text-align: right;">97%</td>
-<td style="text-align: right;">98%</td>
+<td style="text-align: right;">99%</td>
 <td style="text-align: right;">99%</td>
 <td style="text-align: right;">94%</td>
 </tr>
@@ -739,70 +784,70 @@ Table&nbsp;3: Share of firm-years in which the SEC data deviate from Compustat b
 <td style="text-align: left;"><code>csho</code></td>
 <td style="text-align: right;">87%</td>
 <td style="text-align: right;">71%</td>
-<td style="text-align: right;">85%</td>
-<td style="text-align: right;">92%</td>
+<td style="text-align: right;">86%</td>
+<td style="text-align: right;">91%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>sale</code></td>
-<td style="text-align: right;">81%</td>
-<td style="text-align: right;">77%</td>
 <td style="text-align: right;">80%</td>
-<td style="text-align: right;">62%</td>
+<td style="text-align: right;">76%</td>
+<td style="text-align: right;">84%</td>
+<td style="text-align: right;">61%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>capx</code></td>
 <td style="text-align: right;">90%</td>
-<td style="text-align: right;">80%</td>
-<td style="text-align: right;">64%</td>
+<td style="text-align: right;">79%</td>
+<td style="text-align: right;">69%</td>
 <td style="text-align: right;">82%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>rect</code></td>
 <td style="text-align: right;">86%</td>
-<td style="text-align: right;">51%</td>
-<td style="text-align: right;">12%</td>
+<td style="text-align: right;">49%</td>
+<td style="text-align: right;">14%</td>
 <td style="text-align: right;">36%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>che</code></td>
-<td style="text-align: right;">66%</td>
+<td style="text-align: right;">65%</td>
 <td style="text-align: right;">40%</td>
-<td style="text-align: right;">17%</td>
-<td style="text-align: right;">34%</td>
+<td style="text-align: right;">19%</td>
+<td style="text-align: right;">33%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>xint</code></td>
 <td style="text-align: right;">–</td>
-<td style="text-align: right;">64%</td>
+<td style="text-align: right;">65%</td>
 <td style="text-align: right;">84%</td>
 <td style="text-align: right;">71%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>dltt</code></td>
 <td style="text-align: right;">13%</td>
-<td style="text-align: right;">42%</td>
-<td style="text-align: right;">47%</td>
+<td style="text-align: right;">41%</td>
+<td style="text-align: right;">48%</td>
 <td style="text-align: right;">40%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>dlc</code></td>
 <td style="text-align: right;">26%</td>
-<td style="text-align: right;">23%</td>
-<td style="text-align: right;">38%</td>
+<td style="text-align: right;">21%</td>
+<td style="text-align: right;">41%</td>
 <td style="text-align: right;">30%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>invt</code></td>
-<td style="text-align: right;">49%</td>
-<td style="text-align: right;">13%</td>
-<td style="text-align: right;">1%</td>
-<td style="text-align: right;">5%</td>
+<td style="text-align: right;">48%</td>
+<td style="text-align: right;">14%</td>
+<td style="text-align: right;">2%</td>
+<td style="text-align: right;">4%</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>dp</code></td>
 <td style="text-align: right;">63%</td>
-<td style="text-align: right;">72%</td>
-<td style="text-align: right;">53%</td>
+<td style="text-align: right;">71%</td>
+<td style="text-align: right;">55%</td>
 <td style="text-align: right;">–</td>
 </tr>
 <tr class="odd">
@@ -814,16 +859,16 @@ Table&nbsp;3: Share of firm-years in which the SEC data deviate from Compustat b
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>cogs</code></td>
-<td style="text-align: right;">83%</td>
-<td style="text-align: right;">6%</td>
+<td style="text-align: right;">82%</td>
+<td style="text-align: right;">3%</td>
 <td style="text-align: right;">11%</td>
-<td style="text-align: right;">21%</td>
+<td style="text-align: right;">20%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>xopr</code></td>
-<td style="text-align: right;">68%</td>
-<td style="text-align: right;">29%</td>
+<td style="text-align: right;">67%</td>
 <td style="text-align: right;">27%</td>
+<td style="text-align: right;">29%</td>
 <td style="text-align: right;">24%</td>
 </tr>
 </tbody>
@@ -831,8 +876,8 @@ Table&nbsp;3: Share of firm-years in which the SEC data deviate from Compustat b
 </div>
 </figure>
 </div>
-<p><a href="#tbl-financials" class="quarto-xref">Table&nbsp;3</a> shows that total assets, liabilities, equity, and net income are as reliable as for other firms, except that equity and net income of REITs match in only 92% to 93% of firm-years. Sales are harder: they match in about 80% of firm-years for banks, brokers, and insurers, but only in 62% for REITs.</p>
-<p>Below the totals, the match depends on whether the guide covers the type of firm. It defines the costs and loans of banks, which match in 77% to 86% of firm-years. It says little about the costs of brokers and insurers, and <code>cogs</code> matches in 6% and 11%. REITs show how much a rule can matter: without real estate, their capital expenditures are zero, which matches Compustat in 82% of firm-years. Debt matches in less than half of the firm-years for all four types.</p>
+<p><a href="#tbl-financials" class="quarto-xref">Table&nbsp;3</a> shows that total assets, liabilities, equity, and net income are as reliable as for other firms, except that equity and net income of REITs match in only 92% to 93% of firm-years. Sales are harder: they match in 76% to 84% of firm-years for banks, brokers, and insurers, but only in 61% for REITs.</p>
+<p>Below the totals, the match depends on whether the guide covers the type of firm. It defines the costs and loans of banks, which match in 77% to 86% of firm-years. It says little about the costs of brokers and insurers, and <code>cogs</code> matches in 3% and 11%. REITs show how much a rule can matter: without real estate, their capital expenditures are zero, which matches Compustat in 82% of firm-years. Debt matches in less than half of the firm-years for all four types.</p>
 </section>
 <section id="what-to-keep-in-mind" class="level2">
 <h2 class="anchored" data-anchor-id="what-to-keep-in-mind">What to keep in mind</h2>
