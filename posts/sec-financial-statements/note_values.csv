@@ -1,0 +1,34 @@
+tic,fyear,item,value,tags,accession_no
+CVX,2021,apalch,5475.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0000093410-22-000019
+CVX,2022,apalch,2750.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0000093410-23-000009
+CVX,2023,apalch,-49.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0000093410-24-000013
+CVX,2024,apalch,2569.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0000093410-25-000009
+CVX,2025,apalch,-3469.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0000093410-26-000078
+KO,2021,apalch,2843.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0000021344-22-000009
+KO,2022,apalch,759.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0000021344-23-000011
+KO,2023,apalch,841.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0000021344-24-000009
+KO,2024,apalch,1134.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0000021344-25-000011
+KO,2025,apalch,-6612.0,IncreaseDecreaseInAccountsPayableAndAccruedLiabilities,0001628280-26-010047
+CVX,2021,invch,-530.0,IncreaseDecreaseInInventories,0000093410-22-000019
+CVX,2022,invch,-930.0,IncreaseDecreaseInInventories,0000093410-23-000009
+CVX,2023,invch,-320.0,IncreaseDecreaseInInventories,0000093410-24-000013
+CVX,2024,invch,-574.0,IncreaseDecreaseInInventories,0000093410-25-000009
+CVX,2025,invch,51.0,IncreaseDecreaseInInventories,0000093410-26-000078
+KO,2021,invch,-135.0,IncreaseDecreaseInInventories,0000021344-22-000009
+KO,2022,invch,-960.0,IncreaseDecreaseInInventories,0000021344-23-000011
+KO,2023,invch,-597.0,IncreaseDecreaseInInventories,0000021344-24-000009
+KO,2024,invch,-520.0,IncreaseDecreaseInInventories,0000021344-25-000011
+KO,2025,invch,-154.0,IncreaseDecreaseInInventories,0001628280-26-010047
+CVX,2021,recch,-7548.0,IncreaseDecreaseInAccountsAndNotesReceivable,0000093410-22-000019
+CVX,2022,recch,-2317.0,IncreaseDecreaseInAccountsAndNotesReceivable,0000093410-23-000009
+CVX,2023,recch,1187.0,IncreaseDecreaseInAccountsAndNotesReceivable,0000093410-24-000013
+CVX,2024,recch,-932.0,IncreaseDecreaseInAccountsAndNotesReceivable,0000093410-25-000009
+CVX,2025,recch,3829.0,IncreaseDecreaseInAccountsAndNotesReceivable,0000093410-26-000078
+KO,2021,recch,-225.0,IncreaseDecreaseInAccountsReceivable,0000021344-22-000009
+KO,2022,recch,-69.0,IncreaseDecreaseInAccountsReceivable,0000021344-23-000011
+KO,2023,recch,-2.0,IncreaseDecreaseInAccountsReceivable,0000021344-24-000009
+KO,2024,recch,-295.0,IncreaseDecreaseInAccountsReceivable,0000021344-25-000011
+KO,2025,recch,334.0,IncreaseDecreaseInAccountsReceivable,0001628280-26-010047
+NKE,2023,xint,269.0,InvestmentIncomeInterest + InterestIncomeExpenseNonoperatingNet,0000320187-24-000044
+NKE,2024,xint,297.0,InvestmentIncomeInterest + InterestIncomeExpenseNonoperatingNet,0000320187-25-000047
+NKE,2025,xint,228.0,InvestmentIncomeInterest + InterestIncomeExpenseNonoperatingNet,0000320187-26-000088

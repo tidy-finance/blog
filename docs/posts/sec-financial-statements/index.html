@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Christoph Scheuch">
+<meta name="dcterms.date" content="2026-12-26">
+<meta name="description" content="An open dataset of annual financial statements for 13,735 SEC filers since 2011 with Compustat variable names, and a comparison with the original">
+
+<title>Free Financial Statements from the SEC: How Close Do They Get to Compustat? – Tidy Finance</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../assets/img/favicon.png" rel="icon" type="image/png">
+<script src="../../site_libs/cookie-consent/cookie-consent.js"></script>
+<link href="../../site_libs/cookie-consent/cookie-consent.css" rel="stylesheet">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-ffe4f9f35ff50e71983a408f780a7f12.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-DH3KZSMJ5W"></script>
+
+<script type="text/plain" cookie-consent="tracking">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-DH3KZSMJ5W', { 'anonymize_ip': true});
+</script>
+
+<script type="text/javascript" charset="UTF-8">
+document.addEventListener('DOMContentLoaded', function () {
+cookieconsent.run({
+  "notice_banner_type":"interstitial",
+  "consent_type":"express",
+  "palette":"light",
+  "language":"en",
+  "page_load_consent_levels":["strictly-necessary"],
+  "notice_banner_reject_button_hide":false,
+  "preferences_center_close_button_hide":false,
+  "website_name":""
+  ,
+"language":"en"
+  });
+});
+</script> 
+  
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+<link rel="stylesheet" href="../../assets/css/global.css">
+<meta property="og:title" content="Free Financial Statements from the SEC: How Close Do They Get to Compustat? – Tidy Finance">
+<meta property="og:description" content="An open dataset of annual financial statements for 13,735 SEC filers since 2011 with Compustat variable names, and a comparison with the original">
+<meta property="og:image" content="https://blog.tidy-finance.org/assets/img/cover.png">
+<meta property="og:site_name" content="Tidy Finance">
+<meta property="og:image:height" content="1800">
+<meta property="og:image:width" content="3000">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="https://www.tidy-finance.org" class="navbar-brand navbar-brand-logo">
+    <img src="../../assets/img/logo-website-white.png" alt="" class="navbar-logo light-content">
+    <img src="../../assets/img/logo-website-white.png" alt="" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="https://www.tidy-finance.org">
+    <span class="navbar-title">Tidy Finance</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://www.tidy-finance.org/chapters/index.html"> 
+<span class="menu-text">Chapters</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://www.tidy-finance.org/support.html"> 
+<span class="menu-text">Support</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Free Financial Statements from the SEC: How Close Do They Get to Compustat?</h1>
+                  <div>
+        <div class="description">
+          An open dataset of annual financial statements for 13,735 SEC filers since 2011 with Compustat variable names, and a comparison with the original
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">Data</div>
+                <div class="quarto-category">Replications</div>
+                <div class="quarto-category">Python</div>
+              </div>
+                  </div>
+  </div>
+    
+  <div class="quarto-title-meta-author">
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-heading">Affiliation</div>
+    
+      <div class="quarto-title-meta-contents">
+      <p class="author"><a href="https://www.linkedin.com/in/christophscheuch/">Christoph Scheuch</a> </p>
+    </div>
+    <div class="quarto-title-meta-contents">
+          <p class="affiliation">
+              Independent
+            </p>
+        </div>
+    </div>
+
+  <div class="quarto-title-meta">
+
+        
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">December 26, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#from-sec-filings-to-compustat-items" id="toc-from-sec-filings-to-compustat-items" class="nav-link active" data-scroll-target="#from-sec-filings-to-compustat-items">From SEC filings to Compustat items</a>
+  <ul class="collapse">
+  <li><a href="#where-i-deviate-from-the-guide" id="toc-where-i-deviate-from-the-guide" class="nav-link" data-scroll-target="#where-i-deviate-from-the-guide">Where I deviate from the guide</a></li>
+  <li><a href="#how-to-get-the-data" id="toc-how-to-get-the-data" class="nav-link" data-scroll-target="#how-to-get-the-data">How to get the data</a></li>
+  </ul></li>
+  <li><a href="#matching-the-data-to-compustat" id="toc-matching-the-data-to-compustat" class="nav-link" data-scroll-target="#matching-the-data-to-compustat">Matching the data to Compustat</a></li>
+  <li><a href="#how-often-do-the-items-agree" id="toc-how-often-do-the-items-agree" class="nav-link" data-scroll-target="#how-often-do-the-items-agree">How often do the items agree?</a></li>
+  <li><a href="#do-firms-end-up-in-the-same-portfolio" id="toc-do-firms-end-up-in-the-same-portfolio" class="nav-link" data-scroll-target="#do-firms-end-up-in-the-same-portfolio">Do firms end up in the same portfolio?</a></li>
+  <li><a href="#banks-insurers-and-reits" id="toc-banks-insurers-and-reits" class="nav-link" data-scroll-target="#banks-insurers-and-reits">Banks, insurers, and REITs</a></li>
+  <li><a href="#what-to-keep-in-mind" id="toc-what-to-keep-in-mind" class="nav-link" data-scroll-target="#what-to-keep-in-mind">What to keep in mind</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/index.qmd" class="toc-action"><i class="bi bi-github"></i>View source</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+<p>I build an open dataset of annual financial statements from SEC filings that uses Compustat variable names. I instructed Opus 5.6, an AI model by Anthropic, to implement the download and to research the checks against Compustat’s documentation. The final dataset covers 13,735 firms and 90,130 firm-years from fiscal year 2011 to 2025. For non-financial US firms, total assets, book equity, sales, net income, and operating cash flow are within 1% of Compustat for 97% to 99% of firm-years. Portfolio sorts on size, investment, and return on equity assign 99% of firm-years to the same quintile as Compustat. Items for which Compustat rearranges the reported numbers, such as the cost of goods sold, match less often. The totals of banks, insurers, and real estate investment trusts (REITs) agree as well, but their costs and debt often do not.</p>
+<p>You need neither a WRDS account nor an API key to use the data because I host them on Hugging Face:</p>
+<div id="0828bbce" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>financials <span class="op">=</span> pl.read_parquet(</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"hf://datasets/tidy-finance/financial-statements/financial_statements.parquet"</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="from-sec-filings-to-compustat-items" class="level2">
+<h2 class="anchored" data-anchor-id="from-sec-filings-to-compustat-items">From SEC filings to Compustat items</h2>
+<p>Firms tag each number in their annual report (10-K) with a concept such as <code>Revenues</code> or <code>InventoryNet</code>. The SEC publishes these tagged numbers in two collections: the <a href="https://www.sec.gov/data-research/sec-markets-data/financial-statement-data-sets">Financial Statement Data Sets</a> contain the balance sheet, income statement, and cash flow statement, and the <a href="https://www.sec.gov/data-research/sec-markets-data/financial-statement-notes-data-sets">Financial Statement and Notes Data Sets</a> add the notes. Ian Gow pointed me to these collections, and his <a href="https://iangow.github.io/notes/cash-flows/">notes on cash flows</a> are a good introduction.</p>
+<p>The tags are the easy part. Firms choose among many tags for the same item, and Compustat does not simply copy what firms report. I therefore instructed Opus to research how Compustat defines each item and to implement every rule that the filings allow.</p>
+<p>Most rules come from the <a href="https://sites.bu.edu/qm222projectcourse/files/2014/08/compustat_users_guide-2003.pdf">Compustat North America User’s Guide</a> by Standard &amp; Poor’s (S&amp;P) of August 2003. Opus found no newer public document that defines all items. Page numbers without a document refer to Chapter 5 of this guide.</p>
+<p><strong>Balance sheet</strong></p>
+<ul>
+<li><strong>Debt includes leases.</strong> <code>dltt</code> and <code>dlc</code> contain finance leases (p.&nbsp;172) and operating leases (<a href="https://voices.uchicago.edu/yueranma/files/2017/01/lease.pdf">Ma, 2020</a>, p.&nbsp;1; <a href="https://www.columbia.edu/~dn75/ROU%20assets.pdf">Nissim, 2022</a>, p.&nbsp;7, footnote 9). Many firms disclose them only in the notes. If the notes say that a line for debt already includes the finance leases, I do not add them again.</li>
+<li><strong>Equity includes redeemable preferred stock</strong> (pp.&nbsp;205 and 291). Firms show it between liabilities and equity.</li>
+<li><strong>Shares exclude treasury stock</strong> (p.&nbsp;42). Some firms tag the shares they issued instead of the shares outstanding, so I subtract the shares they bought back.</li>
+<li><strong>Cash excludes restricted cash</strong> (p.&nbsp;35), but <code>che</code> includes it if it is a current asset (p.&nbsp;37).</li>
+<li><strong>Receivables include unbilled revenue, sales-type leases, and tax refunds</strong> (pp.&nbsp;230 and 231). Firms often report unbilled revenue separately as a contract asset.</li>
+</ul>
+<p><strong>Income statement</strong></p>
+<ul>
+<li><strong>Sales exclude other income</strong>, such as interest, equity income, and gains (p.&nbsp;264). Tobacco, oil, rubber, and liquor companies also deduct excise taxes (p.&nbsp;263).</li>
+<li><strong>Costs exclude depreciation</strong> (p.&nbsp;54). If a firm does not show depreciation as a separate line, I subtract it from <code>cogs</code>.</li>
+<li><strong>Operating costs exclude special items</strong>, such as restructuring charges (p.&nbsp;282), and nonoperating items, such as currency adjustments and idle plants (p.&nbsp;179). If the income statement shows no special items, I take restructuring and acquisition costs from the notes, which Compustat reads as well (<a href="https://wrds-www.wharton.upenn.edu/documents/2180/WRDS_SP_Webinar_Feb_002.pdf">S&amp;P and WRDS, 2026</a>, slides 13 and 14).</li>
+<li><strong>Each cost has its place.</strong> <code>xsga</code> includes research, advertising, and bad debt (p.&nbsp;270). Other operating expenses belong to <code>cogs</code> (p.&nbsp;53), or to <code>xsga</code> if a firm shows the cost of goods sold but no selling and administrative costs (p.&nbsp;270). If a firm shows no breakdown, all operating costs are <code>cogs</code>, as the guide says for nonmanufacturing firms (p.&nbsp;52). If a firm with sales shows neither the cost of goods sold nor its total costs, <code>cogs</code> stays empty, because Compustat has no value for items that a firm does not report (<a href="https://community.portfolio123.com/uploads/short-url/tHKKrq3JHjUaqym1zJrNvj0egTK.pdf">S&amp;P, 2007</a>, p.&nbsp;45). Firms without sales have no <code>cogs</code>, because it is the cost of goods sold to customers (p.&nbsp;52). Utilities have neither <code>xsga</code> (p.&nbsp;271) nor <code>xrd</code> (p.&nbsp;235).</li>
+<li><strong>Interest expense is gross.</strong> Compustat adds back interest that firms capitalize, for instance, while they build a factory, and interest income if a firm shows only net interest (p.&nbsp;148). Interest income, <code>idit</code>, excludes dividends (p.&nbsp;150).</li>
+</ul>
+<p><strong>Missing values</strong></p>
+<ul>
+<li><strong>Combined lines have no value.</strong> If one line combines an item with another one, Compustat leaves the item empty (<a href="https://community.portfolio123.com/uploads/short-url/tHKKrq3JHjUaqym1zJrNvj0egTK.pdf">S&amp;P, 2007</a>, p.&nbsp;46). For instance, <code>apalch</code> is empty if a firm reports accrued expenses together with other liabilities (p.&nbsp;4).</li>
+<li><strong>A missing line is a zero.</strong> The SEC requires firms to show inventories, receivables, debt, and other main items if they are material (<a href="https://www.law.cornell.edu/cfr/text/17/210.5-02">Regulation S-X, 210.5-02</a> and <a href="https://www.law.cornell.edu/cfr/text/17/210.5-03">210.5-03</a>). If the balance sheet has no line for inventory, <code>invt</code> is therefore zero. The column <code>zero_items</code> lists these cases. <code>xrd</code> and <code>capx</code> stay empty, because S&amp;P warns against reading missing values of these items as zeros (<a href="https://wrds-www.wharton.upenn.edu/documents/2179/Selected_Questions_Final_-_Answered.pdf">S&amp;P and WRDS, 2026</a>, p.&nbsp;2). A missing change in receivables, inventories, payables, or income taxes is only a zero if the balance sheet shows no change (pp.&nbsp;4, 6, 137, and 156).</li>
+</ul>
+<p><strong>Financial firms</strong></p>
+<ul>
+<li><strong>Banks.</strong> <code>sale</code> is interest income and fees (p.&nbsp;262), <code>cogs</code> is interest expense and the provision for loan losses (p.&nbsp;52), and <code>xsga</code> is the cost of labor, occupancy, and equipment (p.&nbsp;270). <code>che</code> includes federal funds (p.&nbsp;36), <code>rect</code> is net loans (p.&nbsp;230), and <code>invt</code> is loans held for sale and foreclosed real estate (p.&nbsp;154). <code>xint</code> excludes the interest on deposits, because it is a part of <code>cogs</code> (p.&nbsp;52).</li>
+<li><strong>Brokers.</strong> <code>che</code> includes segregated cash and deposits at clearing houses (p.&nbsp;37), and <code>invt</code> is the securities they own (p.&nbsp;154).</li>
+<li><strong>REITs.</strong> <code>sale</code> includes equity income (p.&nbsp;263). The guide counts interest income as sales of finance companies (p.&nbsp;263). It does not mention mortgage REITs, but they also lend money, so I treat them the same way if they show no total. <code>capx</code> excludes real estate (p.&nbsp;32). The depreciation of real estate is not a part of <code>dp</code> (pp.&nbsp;84 and 85), so it stays in <code>cogs</code>.</li>
+</ul>
+<p>These are the main rules. The top of <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/prepare_sec_financials.py"><code>prepare_sec_financials.py</code></a> lists the definitions and pages of all items.</p>
+<p>Finding the right numbers takes more than definitions. Most firms reported their sales as <code>SalesRevenueNet</code> until a new accounting standard replaced the tag in 2018, and many firms invent their own tags. Opus therefore also searches the tags for words such as <code>receivable</code> or <code>debt</code> and adds up the lines it finds in the relevant part of the statement. Nine large firms have their own list of tags because of unusual statement layouts, but the definitions are the same. Firms also report changes in working capital with the wrong sign, and I correct them if operating cash flow then adds up.</p>
+<section id="where-i-deviate-from-the-guide" class="level3">
+<h3 class="anchored" data-anchor-id="where-i-deviate-from-the-guide">Where I deviate from the guide</h3>
+<p>The guide is more than 20 years old and not always consistent, which requires three decisions:</p>
+<ul>
+<li><strong>Minority interest.</strong> The guide counts it as a liability (p.&nbsp;166), but an accounting standard moved it to equity in 2009. Today, <code>at</code> equals the sum of <code>lt</code>, <code>seq</code>, and noncontrolling interests in Compustat for more than 99% of the firm-years with redeemable noncontrolling interests. I exclude it from <code>lt</code>.</li>
+<li><strong>Items that are not available.</strong> The guide says that Compustat has no capital expenditures for banks (p.&nbsp;32), but it now has them for almost all banks. I only leave items empty for this reason if Compustat still has no value for most of these firms, such as current assets of banks (p.&nbsp;59).</li>
+<li><strong>Contradictions.</strong> Equipment of rental companies is inventory on p.&nbsp;154 and property on p.&nbsp;223. Advances on material purchases are inventory on p.&nbsp;154 and prepaid expenses on p.&nbsp;209. Other noninterest income of banks is a part of sales on p.&nbsp;263 and nonoperating income on p.&nbsp;178. In each case, I use the version that Compustat’s data follow: property, prepaid expenses, and sales.</li>
+</ul>
+<p>I cannot implement a few rules, because the filings have no tagged numbers for them or the guide leaves the details open:</p>
+<ul>
+<li>S&amp;P estimates current assets, current liabilities, and short-term debt for firms that do not show them (p.&nbsp;25).</li>
+<li>Special items that recur for three years are not special anymore (p.&nbsp;283).</li>
+<li>Unbilled revenue of fixed-price contracts is inventory (p.&nbsp;154).</li>
+<li>Research that customers pay for is a part of <code>cogs</code> and not of <code>xrd</code> (pp.&nbsp;52 and 235).</li>
+<li>If one line combines dry holes with abandonments, the larger part decides whether it is depreciation (pp.&nbsp;85 and 271).</li>
+<li><code>csho</code> includes exchangeable shares and shares of benefit trusts (pp.&nbsp;42 and 43).</li>
+<li><code>oancf</code> includes dividends from affiliates that firms show elsewhere (p.&nbsp;183).</li>
+</ul>
+<p>Following the documentation costs some fit. If I replaced missing capital expenditures with zeros, <code>capx</code> would match in 90% instead of 87% of firm-years. If I used the share counts on the cover page of the filing, <code>csho</code> would match in 94% instead of 89%, but Compustat’s definition refers to the date of the balance sheet (p.&nbsp;42).</p>
+</section>
+<section id="how-to-get-the-data" class="level3">
+<h3 class="anchored" data-anchor-id="how-to-get-the-data">How to get the data</h3>
+<p>The SEC allows everyone to <a href="https://www.sec.gov/privacy.htm#dissemination">copy and distribute</a> the information on its website, so I can share the result. The dataset contains no Compustat values, and the SEC does not endorse it.</p>
+<p>The ticker comes from the cover page of each filing, so it is the ticker of that time. Firms only began to tag it between 2019 and 2021. For earlier filings, I use the name of the data file, which usually starts with the ticker. I only use the number of shares on the cover page to correct share counts that are off by a factor of a thousand or a million.</p>
+<p>Two scripts create the dataset. The first one downloads 32 GB from the SEC and asks for your name and email address, which the SEC requires for automated downloads. The second one takes about two minutes on my laptop.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">bash</span> download_sec_files.sh sec_files</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> prepare_sec_financials.py <span class="at">--zips</span> sec_files/statements <span class="dt">\</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--notes-zips</span> sec_files/notes <span class="at">--note-values</span> note_values.csv <span class="dt">\</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--tickers</span> sec_files/company_tickers_exchange.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>You find both scripts, <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/download_sec_files.sh"><code>download_sec_files.sh</code></a> and <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/prepare_sec_financials.py"><code>prepare_sec_financials.py</code></a>, and <a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/note_values.csv"><code>note_values.csv</code></a> on GitHub. The last file contains 33 values that Opus looked up in the notes of Chevron, Coca-Cola, and Nike, together with the filing of each value.</p>
+</section>
+</section>
+<section id="matching-the-data-to-compustat" class="level2">
+<h2 class="anchored" data-anchor-id="matching-the-data-to-compustat">Matching the data to Compustat</h2>
+<p>The comparison requires WRDS access. I download the same items from Compustat with the <a href="https://www.tidy-finance.org/chapters/the-tidyfinance-package.html"><code>tidyfinance</code></a> package, which reads the login from the environment variables <code>WRDS_USER</code> and <code>WRDS_PASSWORD</code>. The package applies the usual filters and keeps the last annual report of each firm and calendar year. The option <code>only_usd</code> keeps reports in US dollars. I also keep only firms that are incorporated in the US (<code>fic</code>) and listed on NYSE, AMEX, or Nasdaq. Most foreign firms file a 20-F or 40-F instead of a 10-K, so the SEC data do not contain them. The filter also drops firms such as Accenture and Medtronic, which file a 10-K but are incorporated in Ireland.</p>
+<div id="0de4973c" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tidyfinance <span class="im">as</span> tf</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> plotnine <span class="im">import</span> <span class="op">*</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="d8ca1c8e" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>items <span class="op">=</span> [</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"at"</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"act"</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"lct"</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"lt"</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"seq"</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ch"</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ivst"</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"che"</span>,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"rect"</span>,</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"invt"</span>,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dltt"</span>,</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dlc"</span>,</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"csho"</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"sale"</span>,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"cogs"</span>,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"xsga"</span>,</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"xrd"</span>,</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"oiadp"</span>,</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"xint"</span>,</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"idit"</span>,</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">"pi"</span>,</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">"txt"</span>,</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ni"</span>,</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dp"</span>,</span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dpc"</span>,</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="st">"oancf"</span>,</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>    <span class="st">"capx"</span>,</span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    <span class="st">"recch"</span>,</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>    <span class="st">"invch"</span>,</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>    <span class="st">"apalch"</span>,</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>    <span class="st">"txach"</span>,</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>    <span class="st">"aoloch"</span>,</span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>compustat <span class="op">=</span> (</span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>    tf.download_data(</span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>        <span class="st">"WRDS"</span>,</span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>        <span class="st">"compustat_annual"</span>,</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Fiscal years 2011 to 2025</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>        start_date<span class="op">=</span><span class="st">"2011-06-01"</span>,</span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>        end_date<span class="op">=</span><span class="st">"2026-05-31"</span>,</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>        additional_columns<span class="op">=</span>[<span class="st">"cik"</span>, <span class="st">"fic"</span>, <span class="st">"fyear"</span>, <span class="st">"exchg"</span>, <span class="st">"sich"</span>, <span class="op">*</span>items],</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>        only_usd<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>        quiet<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>    .<span class="bu">filter</span>(</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"fic"</span>) <span class="op">==</span> <span class="st">"USA"</span>,</span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"exchg"</span>).is_in([<span class="dv">11</span>, <span class="dv">12</span>, <span class="dv">14</span>]),  <span class="co"># NYSE, AMEX, and Nasdaq</span></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"at"</span>) <span class="op">&gt;</span> <span class="dv">0</span>,</span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>    .drop_nulls(<span class="st">"cik"</span>)</span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>    .with_columns(</span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>        pl.col(<span class="st">"cik"</span>).cast(pl.Int64),</span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>        sic<span class="op">=</span>pl.col(<span class="st">"sich"</span>),</span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>        month<span class="op">=</span>pl.col(<span class="st">"datadate"</span>).dt.strftime(<span class="st">"%Y-%m"</span>),</span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>    .with_columns(xopr<span class="op">=</span>pl.sum_horizontal(<span class="st">"cogs"</span>, <span class="st">"xsga"</span>))</span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>    <span class="co"># A few firms have several records that share one SEC identifier</span></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>    .sort(<span class="st">"at"</span>, descending<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>    .unique([<span class="st">"cik"</span>, <span class="st">"month"</span>], keep<span class="op">=</span><span class="st">"first"</span>, maintain_order<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Both sources contain the SEC’s firm identifier (<code>cik</code>), so I join on <code>cik</code> and the month in which the fiscal year ends. I start with non-financial firms and exclude SIC codes from 6000 to 6999 and missing codes in both sources.</p>
+<div id="f3801973" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>is_financial <span class="op">=</span> pl.col(<span class="st">"sic"</span>).is_between(<span class="dv">6000</span>, <span class="dv">6999</span>).fill_null(<span class="va">True</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> match(compustat, sec):</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> compustat.join(</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        sec.with_columns(month<span class="op">=</span>pl.col(<span class="st">"datadate"</span>).dt.strftime(<span class="st">"%Y-%m"</span>)),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        on<span class="op">=</span>[<span class="st">"cik"</span>, <span class="st">"month"</span>],</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        suffix<span class="op">=</span><span class="st">"_sec"</span>,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>non_financial <span class="op">=</span> compustat.<span class="bu">filter</span>(<span class="op">~</span>is_financial)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>comparison <span class="op">=</span> match(non_financial, financials.<span class="bu">filter</span>(<span class="op">~</span>is_financial))</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Compustat: </span><span class="sc">{</span>non_financial<span class="sc">.</span>height<span class="sc">:,}</span><span class="ss"> firm-years, "</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"</span><span class="sc">{</span>non_financial[<span class="st">'gvkey'</span>]<span class="sc">.</span>n_unique()<span class="sc">:,}</span><span class="ss"> firms"</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Matched:   </span><span class="sc">{</span>comparison<span class="sc">.</span>height<span class="sc">:,}</span><span class="ss"> firm-years, "</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"</span><span class="sc">{</span>comparison[<span class="st">'gvkey'</span>]<span class="sc">.</span>n_unique()<span class="sc">:,}</span><span class="ss"> firms"</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Compustat: 44,633 firm-years, 4,892 firms
+Matched:   39,313 firm-years, 4,646 firms</code></pre>
+</div>
+</div>
+<p>The SEC data cover 88% of the firm-years: 85% until 2020 and 93% afterwards. Four fifths of the missing firm-years until 2020 precede the first 10-K of the firm in the SEC data, for example, because Compustat adds the years before an initial public offering.</p>
+</section>
+<section id="how-often-do-the-items-agree" class="level2">
+<h2 class="anchored" data-anchor-id="how-often-do-the-items-agree">How often do the items agree?</h2>
+<p>For each item, I compute the share of firm-years in which the SEC value deviates by at most 1% or 5% from Compustat. A value that is missing in the SEC data counts as a disagreement.</p>
+<div id="18fedfe0" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> agrees(item, tolerance):</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    difference <span class="op">=</span> (pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}</span><span class="ss">_sec"</span>) <span class="op">-</span> pl.col(item)).<span class="bu">abs</span>()</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 0.01 is USD 10,000 and matters only for values close to zero</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    limit <span class="op">=</span> pl.max_horizontal(pl.lit(<span class="fl">0.01</span>), tolerance <span class="op">*</span> pl.col(item).<span class="bu">abs</span>())</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (difference <span class="op">&lt;=</span> limit).fill_null(<span class="va">False</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>agreement <span class="op">=</span> pl.concat(</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    [</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        comparison.<span class="bu">filter</span>(pl.col(item).is_not_null())</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        .select(</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>            item<span class="op">=</span>pl.lit(item),</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>            within<span class="op">=</span>pl.lit(<span class="ss">f"</span><span class="sc">{</span>tolerance<span class="sc">:.0%}</span><span class="ss">"</span>),</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>            share<span class="op">=</span>agrees(item, tolerance).mean(),</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        .head(<span class="dv">1</span>)</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> item <span class="kw">in</span> items <span class="op">+</span> [<span class="st">"xopr"</span>]</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> tolerance <span class="kw">in</span> (<span class="fl">0.01</span>, <span class="fl">0.05</span>)</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-fig-agreement" class="cell" data-execution_count="7">
+<div class="cell-output cell-output-display" data-execution_count="6">
+<div id="fig-agreement" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is at 58 percent, xsga at 52 percent, and oiadp at 51 percent.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-agreement-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-agreement-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial US firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat."><img src="index_files/figure-html/fig-agreement-output-1.png" alt="Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is at 58 percent, xsga at 52 percent, and oiadp at 51 percent." width="2100" height="2100" class="figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-agreement-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial US firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-agreement" class="quarto-xref">Figure&nbsp;1</a> shows four groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 97% to 98%. Items with several plausible tags or components, such as debt, inventory, cash, shares, and capital expenditures, agree in 87% to 95%. The changes in receivables, inventories, payables, and income taxes agree in 82% to 93%. Research and development, interest expense, receivables, and depreciation do worse, at 76% to 80%.</p>
+<p>The last group contains items that Compustat constructs. <code>cogs</code> matches in 58%, <code>xsga</code> in 52%, and operating income in 51% of firm-years. Like Compustat, I reallocate costs between <code>cogs</code> and <code>xsga</code>, but the guide describes this reallocation with lists of examples, which leave many cases open. In 19% of firm-years, only the split differs: <code>xopr</code> is within 1% of Compustat, but <code>cogs</code> is not. At a tolerance of 5%, <code>xopr</code> matches in 88% of firm-years, compared to 73% for both <code>cogs</code> and <code>xsga</code>. Interest income matches in 63%, because I leave it empty if a firm does not show it on a line of its own. The other changes in working capital, <code>aoloch</code>, match in 58%, because they are the remainder after all other changes.</p>
+<p>The notes are worth the extra 26 GB. Without them, the share of firm-years within 1% of Compustat falls from 91% to 84% for long-term debt and from 89% to 75% for short-term debt.</p>
+<div id="tbl-periods" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="8">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-periods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1%, by fiscal year. The sample contains non-financial US firms on NYSE, AMEX, and Nasdaq.
+</figcaption>
+<div aria-describedby="tbl-periods-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Fiscal years</th>
+<th style="text-align: right;"><code>at</code></th>
+<th style="text-align: right;"><code>seq</code></th>
+<th style="text-align: right;"><code>sale</code></th>
+<th style="text-align: right;"><code>ni</code></th>
+<th style="text-align: right;"><code>oancf</code></th>
+<th style="text-align: right;"><code>xrd</code></th>
+<th style="text-align: right;"><code>rect</code></th>
+<th style="text-align: right;"><code>dltt</code></th>
+<th style="text-align: right;"><code>dlc</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">2011 to 2017</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">97%</td>
+<td style="text-align: right;">96%</td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">76%</td>
+<td style="text-align: right;">86%</td>
+<td style="text-align: right;">93%</td>
+<td style="text-align: right;">91%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2018 to 2020</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">97%</td>
+<td style="text-align: right;">97%</td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">79%</td>
+<td style="text-align: right;">78%</td>
+<td style="text-align: right;">90%</td>
+<td style="text-align: right;">87%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">2021 to 2025</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">97%</td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">82%</td>
+<td style="text-align: right;">73%</td>
+<td style="text-align: right;">91%</td>
+<td style="text-align: right;">88%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#tbl-periods" class="quarto-xref">Table&nbsp;1</a> shows that the totals of the older years are as reliable as those of the recent ones. Sales improve from 96% to 98%, and research and development from 76% to 82%. Receivables get worse, from 86% to 73%, a decline that starts with the new accounting standard for revenue in 2018. Debt loses two to four percentage points at the same time.</p>
+</section>
+<section id="do-firms-end-up-in-the-same-portfolio" class="level2">
+<h2 class="anchored" data-anchor-id="do-firms-end-up-in-the-same-portfolio">Do firms end up in the same portfolio?</h2>
+<p>For many applications, the rank of a firm matters more than the exact value. I use <code>tidyfinance</code> to sort firms into quintiles by eight common characteristics, once with each source and separately for each fiscal year, and compare the assignments.</p>
+<div id="063d1c75" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> characteristics(suffix<span class="op">=</span><span class="st">""</span>):</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    col <span class="op">=</span> <span class="kw">lambda</span> item: pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}{</span>suffix<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Size (total assets)"</span>: col(<span class="st">"at"</span>),</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Book equity"</span>: col(<span class="st">"seq"</span>),</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Investment"</span>: col(<span class="st">"at"</span>) <span class="op">/</span> col(<span class="st">"at_lag"</span>) <span class="op">-</span> <span class="dv">1</span>,</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Return on equity"</span>: col(<span class="st">"ni"</span>) <span class="op">/</span> col(<span class="st">"seq"</span>),</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Cash flow to assets"</span>: col(<span class="st">"oancf"</span>) <span class="op">/</span> col(<span class="st">"at"</span>),</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Operating profitability"</span>: (</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>            col(<span class="st">"sale"</span>) <span class="op">-</span> col(<span class="st">"xopr"</span>) <span class="op">-</span> col(<span class="st">"xint"</span>).fill_null(<span class="dv">0</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        <span class="op">/</span> col(<span class="st">"seq"</span>),</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Gross profitability"</span>: (col(<span class="st">"sale"</span>) <span class="op">-</span> col(<span class="st">"cogs"</span>)) <span class="op">/</span> col(<span class="st">"at"</span>),</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Leverage"</span>: (col(<span class="st">"dltt"</span>) <span class="op">+</span> col(<span class="st">"dlc"</span>)) <span class="op">/</span> col(<span class="st">"at"</span>),</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>lagged <span class="op">=</span> comparison.select(</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"gvkey"</span>, pl.col(<span class="st">"fyear"</span>) <span class="op">+</span> <span class="dv">1</span>, at_lag<span class="op">=</span><span class="st">"at"</span>, at_lag_sec<span class="op">=</span><span class="st">"at_sec"</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>panel <span class="op">=</span> comparison.join(lagged, on<span class="op">=</span>[<span class="st">"gvkey"</span>, <span class="st">"fyear"</span>], how<span class="op">=</span><span class="st">"left"</span>).<span class="bu">filter</span>(</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    (pl.col(<span class="st">"seq"</span>) <span class="op">&gt;</span> <span class="dv">0</span>) <span class="op">&amp;</span> (pl.col(<span class="st">"seq_sec"</span>) <span class="op">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>quintiles <span class="op">=</span> tf.breakpoint_options(n_portfolios<span class="op">=</span><span class="dv">5</span>)</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> assign_quintiles(year):</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> year.with_columns(</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>        tf.assign_portfolio(year, source, quintiles).alias(<span class="ss">f"</span><span class="sc">{</span>source<span class="sc">}</span><span class="ss">_quintile"</span>)</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> source <span class="kw">in</span> (<span class="st">"compustat"</span>, <span class="st">"sec"</span>)</span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>sorts <span class="op">=</span> pl.concat(</span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>    [</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>        panel.select(<span class="st">"fyear"</span>, compustat<span class="op">=</span>value, sec<span class="op">=</span>characteristics(<span class="st">"_sec"</span>)[name])</span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>        .<span class="bu">filter</span>(pl.col(<span class="st">"compustat"</span>).is_finite() <span class="op">&amp;</span> pl.col(<span class="st">"sec"</span>).is_finite())</span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>        .group_by(<span class="st">"fyear"</span>)</span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>        .map_groups(assign_quintiles)</span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>        .with_columns(</span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>            distance<span class="op">=</span>(pl.col(<span class="st">"compustat_quintile"</span>) <span class="op">-</span> pl.col(<span class="st">"sec_quintile"</span>)).<span class="bu">abs</span>()</span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>        .select(</span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>            characteristic<span class="op">=</span>pl.lit(name),</span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>            same<span class="op">=</span>(pl.col(<span class="st">"distance"</span>) <span class="op">==</span> <span class="dv">0</span>).mean(),</span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>            neighbor<span class="op">=</span>(pl.col(<span class="st">"distance"</span>) <span class="op">&lt;=</span> <span class="dv">1</span>).mean(),</span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>            correlation<span class="op">=</span>pl.corr(<span class="st">"compustat"</span>, <span class="st">"sec"</span>, method<span class="op">=</span><span class="st">"spearman"</span>),</span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a>        .head(<span class="dv">1</span>)</span>
+<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> name, value <span class="kw">in</span> characteristics().items()</span>
+<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="tbl-sorts" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="10">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-sorts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Quintile assignments based on SEC data and Compustat. The sample contains firm-years of non-financial US firms with positive book equity in both sources. The columns report the share of firm-years in the same quintile, the share in the same or a neighboring quintile, and the rank correlation of the characteristic across the two sources.
+</figcaption>
+<div aria-describedby="tbl-sorts-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Characteristic</th>
+<th style="text-align: right;">Same quintile</th>
+<th style="text-align: right;">Same or neighboring</th>
+<th style="text-align: right;">Rank correlation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Size (total assets)</td>
+<td style="text-align: right;">99.8%</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Book equity</td>
+<td style="text-align: right;">99.3%</td>
+<td style="text-align: right;">100.0%</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Investment</td>
+<td style="text-align: right;">99.4%</td>
+<td style="text-align: right;">99.9%</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Return on equity</td>
+<td style="text-align: right;">99.1%</td>
+<td style="text-align: right;">99.8%</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Cash flow to assets</td>
+<td style="text-align: right;">99.5%</td>
+<td style="text-align: right;">99.9%</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Operating profitability</td>
+<td style="text-align: right;">89.0%</td>
+<td style="text-align: right;">98.5%</td>
+<td style="text-align: right;">0.97</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Gross profitability</td>
+<td style="text-align: right;">87.3%</td>
+<td style="text-align: right;">96.8%</td>
+<td style="text-align: right;">0.93</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Leverage</td>
+<td style="text-align: right;">89.7%</td>
+<td style="text-align: right;">98.9%</td>
+<td style="text-align: right;">0.98</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#tbl-sorts" class="quarto-xref">Table&nbsp;2</a> shows that the sorting variables of the Fama and French five-factor model that rely on accounting data hold up well. Investment and book equity assign almost all firms to the same quintile. Operating profitability agrees in 89% of firm-years, and 99% of firm-years are at most one quintile apart. Gross profitability is the weakest characteristic at 87%, because it depends on the split between <code>cogs</code> and <code>xsga</code>.</p>
+<p>Leverage puts 90% of firm-years in the same quintile. Until 2018, 20% of the firms have no debt, so the first breakpoint is zero or just above it. A small difference between the sources then moves all firms without debt to another quintile in one of them. Since 2019, operating leases count as debt, and 93% of firm-years agree. Debt still needs some care, because my rules do not catch all borrowings. Some manufacturers with a financing arm report debt only by segment. I add up the segments, which works for General Motors and Caterpillar in most years, but not for Paccar or for Ford before 2018. I would not use the data to study capital structure without a closer look at the debt items.</p>
+</section>
+<section id="banks-insurers-and-reits" class="level2">
+<h2 class="anchored" data-anchor-id="banks-insurers-and-reits">Banks, insurers, and REITs</h2>
+<p>I repeat the comparison for financial firms and split them by SIC code.</p>
+<div id="tbl-financials" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="11">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-financials-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Share of firm-years in which the SEC data deviate from Compustat by at most 1%. The sample contains financial US firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. Banks have SIC codes from 6000 to 6199, brokers from 6200 to 6299, insurers from 6300 to 6499, and REITs 6798. A dash marks items for which Compustat has a value in fewer than half of the firm-years.
+</figcaption>
+<div aria-describedby="tbl-financials-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Item</th>
+<th style="text-align: right;">Banks</th>
+<th style="text-align: right;">Brokers</th>
+<th style="text-align: right;">Insurers</th>
+<th style="text-align: right;">REITs</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>at</code></td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">99%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>lt</code></td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">98%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>seq</code></td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">97%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">93%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ni</code></td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">92%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>pi</code></td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">88%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>txt</code></td>
+<td style="text-align: right;">97%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">94%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>oancf</code></td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">99%</td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">98%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ch</code></td>
+<td style="text-align: right;">88%</td>
+<td style="text-align: right;">88%</td>
+<td style="text-align: right;">95%</td>
+<td style="text-align: right;">97%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>csho</code></td>
+<td style="text-align: right;">87%</td>
+<td style="text-align: right;">71%</td>
+<td style="text-align: right;">86%</td>
+<td style="text-align: right;">91%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>sale</code></td>
+<td style="text-align: right;">80%</td>
+<td style="text-align: right;">76%</td>
+<td style="text-align: right;">84%</td>
+<td style="text-align: right;">61%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>capx</code></td>
+<td style="text-align: right;">90%</td>
+<td style="text-align: right;">79%</td>
+<td style="text-align: right;">69%</td>
+<td style="text-align: right;">82%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>rect</code></td>
+<td style="text-align: right;">86%</td>
+<td style="text-align: right;">49%</td>
+<td style="text-align: right;">14%</td>
+<td style="text-align: right;">36%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>che</code></td>
+<td style="text-align: right;">65%</td>
+<td style="text-align: right;">40%</td>
+<td style="text-align: right;">19%</td>
+<td style="text-align: right;">33%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>xint</code></td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">65%</td>
+<td style="text-align: right;">84%</td>
+<td style="text-align: right;">71%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>dltt</code></td>
+<td style="text-align: right;">13%</td>
+<td style="text-align: right;">41%</td>
+<td style="text-align: right;">48%</td>
+<td style="text-align: right;">40%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dlc</code></td>
+<td style="text-align: right;">26%</td>
+<td style="text-align: right;">21%</td>
+<td style="text-align: right;">41%</td>
+<td style="text-align: right;">30%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>invt</code></td>
+<td style="text-align: right;">48%</td>
+<td style="text-align: right;">14%</td>
+<td style="text-align: right;">2%</td>
+<td style="text-align: right;">4%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>dp</code></td>
+<td style="text-align: right;">63%</td>
+<td style="text-align: right;">71%</td>
+<td style="text-align: right;">55%</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>xsga</code></td>
+<td style="text-align: right;">77%</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">46%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>cogs</code></td>
+<td style="text-align: right;">82%</td>
+<td style="text-align: right;">7%</td>
+<td style="text-align: right;">17%</td>
+<td style="text-align: right;">21%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>xopr</code></td>
+<td style="text-align: right;">67%</td>
+<td style="text-align: right;">27%</td>
+<td style="text-align: right;">29%</td>
+<td style="text-align: right;">24%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#tbl-financials" class="quarto-xref">Table&nbsp;3</a> shows that total assets, liabilities, equity, and net income are as reliable as for other firms, except that equity and net income of REITs match in only 92% to 93% of firm-years. Sales are harder: they match in 76% to 84% of firm-years for banks, brokers, and insurers, but only in 61% for REITs.</p>
+<p>Below the totals, the match depends on whether the guide covers the type of firm. It defines the costs and loans of banks, which match in 77% to 86% of firm-years. It says little about the costs of brokers and insurers, and <code>cogs</code> matches in 7% and 17%. REITs show how much a rule can matter: without real estate, their capital expenditures are zero, which matches Compustat in 82% of firm-years. Debt matches in less than half of the firm-years for all four types.</p>
+</section>
+<section id="what-to-keep-in-mind" class="level2">
+<h2 class="anchored" data-anchor-id="what-to-keep-in-mind">What to keep in mind</h2>
+<ul>
+<li><strong>Tickers change.</strong> A firm can have different tickers over time, and 6% of the rows have none, mostly because the firm is not listed. For unlisted firms before 2021, the value can be an abbreviation of the firm name. Identify firms by <code>cik</code>.</li>
+<li><strong>The history is short.</strong> The dataset starts in fiscal year 2011, because smaller firms only had to tag their statements from June 2011. Compustat goes back to 1950.</li>
+<li><strong>Financial firms differ.</strong> Exclude SIC codes from 6000 to 6999 and firms without a SIC code if you need costs, debt, or receivables.</li>
+<li><strong>Filings contain errors.</strong> Apart from share counts and a few signs, I keep the values as reported.</li>
+</ul>
+<p>For teaching, prototyping, and studies of the years since 2011 that rely on size, book equity, investment, or profitability, the SEC data are a free substitute. If your results depend on debt, interest, or the split between <code>cogs</code> and <code>xsga</code>, you still need Compustat. The <a href="https://huggingface.co/datasets/tidy-finance/financial-statements">dataset card</a> documents all variables.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<div class="custom-footer">
+  <div class="copyright">© Christoph Frey, Christoph Scheuch, Stefan Voigt &amp; Patrick Weiss</div>
+  <a href="disclaimer.html">Disclaimer</a>
+  <a href="#" id="open_preferences_center">Cookie Preferences</a>
+</div>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("^(?:http:|https:)\/\/www\.tidy-finance\.org");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+
+<div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/tidy-finance/blog/blob/main/posts/sec-financial-statements/index.qmd" class="toc-action"><i class="bi bi-github"></i>View source</a></li></ul></div></div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
