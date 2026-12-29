@@ -1,5 +1,6 @@
 ---
 pretty_name: Annual Financial Statements from SEC Filings
+license: cc0-1.0
 language:
   - en
 tags:
@@ -146,6 +147,10 @@ Do not rely on the debt of financial firms, or on the costs of brokers, insurers
 - **Debt:** Some firms report debt only by segment or with their own tags. Most of these cases are covered, but `dltt` and `dlc` are zero for Paccar, and `dlc` is a part of `dltt` for Ford before 2018.
 - **Share classes and splits:** `csho` adds up share classes without conversion and is not adjusted for later stock splits.
 - **Special items:** `xopr` and `oiadp` exclude those with a separate line in the income statement. If there is none, they exclude restructuring and acquisition costs from the notes ([S&P and WRDS, 2026](https://wrds-www.wharton.upenn.edu/documents/2180/WRDS_SP_Webinar_Feb_002.pdf), slides 13 and 14). See `special_items` in `note_items`. Other special items, such as impairments that are only in the notes, remain in `xopr`.
+
+## License
+
+I release the dataset under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so you can use it for any purpose without asking. The waiver covers my contribution only. The reported numbers come from public filings, which the SEC [allows you to copy and distribute](https://www.sec.gov/about/privacy-information). It asks you to cite the SEC as the source.
 
 ## Acknowledgments
 
