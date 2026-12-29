@@ -272,7 +272,7 @@ cookieconsent.run({
 
 <p>I build an open dataset of annual financial statements from SEC filings that uses Compustat variable names. I instructed Opus 5.6, an AI model by Anthropic, to implement the download and to research the checks against Compustat’s documentation. The final dataset covers 13,735 firms and 90,130 firm-years from fiscal year 2011 to 2025. For non-financial US firms, total assets, book equity, sales, net income, and operating cash flow are within 1% of Compustat for 97% to 99% of firm-years. Portfolio sorts on size, investment, and return on equity assign 99% of firm-years to the same quintile as Compustat. Items for which Compustat rearranges the reported numbers, such as the cost of goods sold, match less often. The totals of banks, insurers, and real estate investment trusts (REITs) agree as well, but their costs and debt often do not.</p>
 <p>You need neither a WRDS account nor an API key to use the data because I host them on Hugging Face:</p>
-<div id="1f089c37" class="cell" data-execution_count="1">
+<div id="0828bbce" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>financials <span class="op">=</span> pl.read_parquet(</span>
@@ -297,7 +297,7 @@ cookieconsent.run({
 <li><strong>Sales exclude other income</strong>, such as interest, equity income, and gains (p.&nbsp;264). Tobacco, oil, rubber, and liquor companies also deduct excise taxes (p.&nbsp;263).</li>
 <li><strong>Costs exclude depreciation</strong> (p.&nbsp;54). If a firm does not show depreciation as a separate line, I subtract it from <code>cogs</code>.</li>
 <li><strong>Operating costs exclude special items</strong>, such as restructuring charges (p.&nbsp;282), and nonoperating items, such as currency adjustments and idle plants (p.&nbsp;179). If the income statement shows no special items, I take restructuring and acquisition costs from the notes, which Compustat reads as well (<a href="https://wrds-www.wharton.upenn.edu/documents/2180/WRDS_SP_Webinar_Feb_002.pdf">S&amp;P and WRDS, 2026</a>, slides 13 and 14).</li>
-<li><strong>Each cost has its place.</strong> <code>xsga</code> includes research, advertising, and bad debt (p.&nbsp;270). Other operating expenses belong to <code>cogs</code> (p.&nbsp;53), or to <code>xsga</code> if a firm shows the cost of goods sold but no selling and administrative costs (p.&nbsp;270). If a firm shows no breakdown, all operating costs are <code>cogs</code>, as the guide says for nonmanufacturing firms (p.&nbsp;52). Firms without sales have no <code>cogs</code>, because it is the cost of goods sold to customers (p.&nbsp;52). Utilities have neither <code>xsga</code> (p.&nbsp;271) nor <code>xrd</code> (p.&nbsp;235).</li>
+<li><strong>Each cost has its place.</strong> <code>xsga</code> includes research, advertising, and bad debt (p.&nbsp;270). Other operating expenses belong to <code>cogs</code> (p.&nbsp;53), or to <code>xsga</code> if a firm shows the cost of goods sold but no selling and administrative costs (p.&nbsp;270). If a firm shows no breakdown, all operating costs are <code>cogs</code>, as the guide says for nonmanufacturing firms (p.&nbsp;52). If a firm with sales shows neither the cost of goods sold nor its total costs, <code>cogs</code> stays empty, because Compustat has no value for items that a firm does not report (<a href="https://community.portfolio123.com/uploads/short-url/tHKKrq3JHjUaqym1zJrNvj0egTK.pdf">S&amp;P, 2007</a>, p.&nbsp;45). Firms without sales have no <code>cogs</code>, because it is the cost of goods sold to customers (p.&nbsp;52). Utilities have neither <code>xsga</code> (p.&nbsp;271) nor <code>xrd</code> (p.&nbsp;235).</li>
 <li><strong>Interest expense is gross.</strong> Compustat adds back interest that firms capitalize, for instance, while they build a factory, and interest income if a firm shows only net interest (p.&nbsp;148). Interest income, <code>idit</code>, excludes dividends (p.&nbsp;150).</li>
 </ul>
 <p><strong>Missing values</strong></p>
@@ -348,12 +348,12 @@ cookieconsent.run({
 <section id="matching-the-data-to-compustat" class="level2">
 <h2 class="anchored" data-anchor-id="matching-the-data-to-compustat">Matching the data to Compustat</h2>
 <p>The comparison requires WRDS access. I download the same items from Compustat with the <a href="https://www.tidy-finance.org/chapters/the-tidyfinance-package.html"><code>tidyfinance</code></a> package, which reads the login from the environment variables <code>WRDS_USER</code> and <code>WRDS_PASSWORD</code>. The package applies the usual filters and keeps the last annual report of each firm and calendar year. The option <code>only_usd</code> keeps reports in US dollars. I also keep only firms that are incorporated in the US (<code>fic</code>) and listed on NYSE, AMEX, or Nasdaq. Most foreign firms file a 20-F or 40-F instead of a 10-K, so the SEC data do not contain them. The filter also drops firms such as Accenture and Medtronic, which file a 10-K but are incorporated in Ireland.</p>
-<div id="d1f9703c" class="cell" data-execution_count="2">
+<div id="0de4973c" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tidyfinance <span class="im">as</span> tf</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> plotnine <span class="im">import</span> <span class="op">*</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div id="fc089bce" class="cell" data-execution_count="4">
+<div id="d8ca1c8e" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>items <span class="op">=</span> [</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"at"</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"act"</span>,</span>
@@ -418,7 +418,7 @@ cookieconsent.run({
 <span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Both sources contain the SEC’s firm identifier (<code>cik</code>), so I join on <code>cik</code> and the month in which the fiscal year ends. I start with non-financial firms and exclude SIC codes from 6000 to 6999 and missing codes in both sources.</p>
-<div id="91c20ab3" class="cell" data-execution_count="5">
+<div id="f3801973" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>is_financial <span class="op">=</span> pl.col(<span class="st">"sic"</span>).is_between(<span class="dv">6000</span>, <span class="dv">6999</span>).fill_null(<span class="va">True</span>)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -451,7 +451,7 @@ Matched:   39,313 firm-years, 4,646 firms</code></pre>
 <section id="how-often-do-the-items-agree" class="level2">
 <h2 class="anchored" data-anchor-id="how-often-do-the-items-agree">How often do the items agree?</h2>
 <p>For each item, I compute the share of firm-years in which the SEC value deviates by at most 1% or 5% from Compustat. A value that is missing in the SEC data counts as a disagreement.</p>
-<div id="2fb98b67" class="cell" data-execution_count="6">
+<div id="18fedfe0" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> agrees(item, tolerance):</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    difference <span class="op">=</span> (pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}</span><span class="ss">_sec"</span>) <span class="op">-</span> pl.col(item)).<span class="bu">abs</span>()</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="co"># 0.01 is USD 10,000 and matters only for values close to zero</span></span>
@@ -475,10 +475,10 @@ Matched:   39,313 firm-years, 4,646 firms</code></pre>
 </div>
 <div id="cell-fig-agreement" class="cell" data-execution_count="7">
 <div class="cell-output cell-output-display" data-execution_count="6">
-<div id="fig-agreement" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is at 57 percent, xsga at 52 percent, and oiadp at 51 percent.">
+<div id="fig-agreement" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is at 58 percent, xsga at 52 percent, and oiadp at 51 percent.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-agreement-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="index_files/figure-html/fig-agreement-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial US firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat."><img src="index_files/figure-html/fig-agreement-output-1.png" alt="Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is at 57 percent, xsga at 52 percent, and oiadp at 51 percent." width="2100" height="2100" class="figure-img"></a>
+<a href="index_files/figure-html/fig-agreement-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial US firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat."><img src="index_files/figure-html/fig-agreement-output-1.png" alt="Dot plot with one row per item. Balance sheet totals, sales, and net income are close to 100 percent. At a tolerance of 1 percent, cogs is at 58 percent, xsga at 52 percent, and oiadp at 51 percent." width="2100" height="2100" class="figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-agreement-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat by at most 1% or 5%. The sample contains non-financial US firms on NYSE, AMEX, and Nasdaq from fiscal year 2011 to 2025. The variable xopr is the sum of cogs and xsga in Compustat.
@@ -488,7 +488,7 @@ Figure&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat 
 </div>
 </div>
 <p><a href="#fig-agreement" class="quarto-xref">Figure&nbsp;1</a> shows four groups. Totals that firms must report agree almost always: total assets match in more than 99% of firm-years, and sales, net income, and book equity in 97% to 98%. Items with several plausible tags or components, such as debt, inventory, cash, shares, and capital expenditures, agree in 87% to 95%. The changes in receivables, inventories, payables, and income taxes agree in 82% to 93%. Research and development, interest expense, receivables, and depreciation do worse, at 76% to 80%.</p>
-<p>The last group contains items that Compustat constructs. <code>cogs</code> matches in 57%, <code>xsga</code> in 52%, and operating income in 51% of firm-years, because Compustat reallocates costs. The guide describes this reallocation with lists of examples, which leave many cases open. The sum of the costs hides much of it: <code>xopr</code> is within 5% of Compustat in 88% of firm-years, compared to 72% for <code>cogs</code> and 73% for <code>xsga</code>. Interest income matches in 63%, because I leave it empty if a firm does not show it on a line of its own. The other changes in working capital, <code>aoloch</code>, match in 58%, because they are the remainder after all other changes.</p>
+<p>The last group contains items that Compustat constructs. <code>cogs</code> matches in 58%, <code>xsga</code> in 52%, and operating income in 51% of firm-years. Like Compustat, I reallocate costs between <code>cogs</code> and <code>xsga</code>, but the guide describes this reallocation with lists of examples, which leave many cases open. In 19% of firm-years, only the split differs: <code>xopr</code> is within 1% of Compustat, but <code>cogs</code> is not. At a tolerance of 5%, <code>xopr</code> matches in 88% of firm-years, compared to 73% for both <code>cogs</code> and <code>xsga</code>. Interest income matches in 63%, because I leave it empty if a firm does not show it on a line of its own. The other changes in working capital, <code>aoloch</code>, match in 58%, because they are the remainder after all other changes.</p>
 <p>The notes are worth the extra 26 GB. Without them, the share of firm-years within 1% of Compustat falls from 91% to 84% for long-term debt and from 89% to 75% for short-term debt.</p>
 <div id="tbl-periods" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="8">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -570,7 +570,7 @@ Table&nbsp;1: Share of firm-years in which the SEC data deviate from Compustat b
 <section id="do-firms-end-up-in-the-same-portfolio" class="level2">
 <h2 class="anchored" data-anchor-id="do-firms-end-up-in-the-same-portfolio">Do firms end up in the same portfolio?</h2>
 <p>For many applications, the rank of a firm matters more than the exact value. I use <code>tidyfinance</code> to sort firms into quintiles by eight common characteristics, once with each source and separately for each fiscal year, and compare the assignments.</p>
-<div id="431321eb" class="cell" data-execution_count="9">
+<div id="063d1c75" class="cell" data-execution_count="9">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> characteristics(suffix<span class="op">=</span><span class="st">""</span>):</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    col <span class="op">=</span> <span class="kw">lambda</span> item: pl.col(<span class="ss">f"</span><span class="sc">{</span>item<span class="sc">}{</span>suffix<span class="sc">}</span><span class="ss">"</span>)</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
@@ -680,15 +680,15 @@ Table&nbsp;2: Quintile assignments based on SEC data and Compustat. The sample c
 </tr>
 <tr class="even">
 <td style="text-align: left;">Operating profitability</td>
-<td style="text-align: right;">88.7%</td>
-<td style="text-align: right;">98.2%</td>
-<td style="text-align: right;">0.96</td>
+<td style="text-align: right;">89.0%</td>
+<td style="text-align: right;">98.5%</td>
+<td style="text-align: right;">0.97</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Gross profitability</td>
-<td style="text-align: right;">81.6%</td>
-<td style="text-align: right;">95.3%</td>
-<td style="text-align: right;">0.89</td>
+<td style="text-align: right;">87.3%</td>
+<td style="text-align: right;">96.8%</td>
+<td style="text-align: right;">0.93</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Leverage</td>
@@ -701,7 +701,7 @@ Table&nbsp;2: Quintile assignments based on SEC data and Compustat. The sample c
 </div>
 </figure>
 </div>
-<p><a href="#tbl-sorts" class="quarto-xref">Table&nbsp;2</a> shows that the sorting variables of the Fama and French five-factor model that rely on accounting data hold up well. Investment and book equity assign almost all firms to the same quintile. Operating profitability agrees in 89% of firm-years, and 98% of firm-years are at most one quintile apart. Gross profitability is the weakest characteristic at 82%, because it depends on the split between <code>cogs</code> and <code>xsga</code>.</p>
+<p><a href="#tbl-sorts" class="quarto-xref">Table&nbsp;2</a> shows that the sorting variables of the Fama and French five-factor model that rely on accounting data hold up well. Investment and book equity assign almost all firms to the same quintile. Operating profitability agrees in 89% of firm-years, and 99% of firm-years are at most one quintile apart. Gross profitability is the weakest characteristic at 87%, because it depends on the split between <code>cogs</code> and <code>xsga</code>.</p>
 <p>Leverage puts 90% of firm-years in the same quintile. Until 2018, 20% of the firms have no debt, so the first breakpoint is zero or just above it. A small difference between the sources then moves all firms without debt to another quintile in one of them. Since 2019, operating leases count as debt, and 93% of firm-years agree. Debt still needs some care, because my rules do not catch all borrowings. Some manufacturers with a financing arm report debt only by segment. I add up the segments, which works for General Motors and Caterpillar in most years, but not for Paccar or for Ford before 2018. I would not use the data to study capital structure without a closer look at the debt items.</p>
 </section>
 <section id="banks-insurers-and-reits" class="level2">
@@ -860,9 +860,9 @@ Table&nbsp;3: Share of firm-years in which the SEC data deviate from Compustat b
 <tr class="even">
 <td style="text-align: left;"><code>cogs</code></td>
 <td style="text-align: right;">82%</td>
-<td style="text-align: right;">3%</td>
-<td style="text-align: right;">11%</td>
-<td style="text-align: right;">20%</td>
+<td style="text-align: right;">7%</td>
+<td style="text-align: right;">17%</td>
+<td style="text-align: right;">21%</td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>xopr</code></td>
@@ -877,7 +877,7 @@ Table&nbsp;3: Share of firm-years in which the SEC data deviate from Compustat b
 </figure>
 </div>
 <p><a href="#tbl-financials" class="quarto-xref">Table&nbsp;3</a> shows that total assets, liabilities, equity, and net income are as reliable as for other firms, except that equity and net income of REITs match in only 92% to 93% of firm-years. Sales are harder: they match in 76% to 84% of firm-years for banks, brokers, and insurers, but only in 61% for REITs.</p>
-<p>Below the totals, the match depends on whether the guide covers the type of firm. It defines the costs and loans of banks, which match in 77% to 86% of firm-years. It says little about the costs of brokers and insurers, and <code>cogs</code> matches in 3% and 11%. REITs show how much a rule can matter: without real estate, their capital expenditures are zero, which matches Compustat in 82% of firm-years. Debt matches in less than half of the firm-years for all four types.</p>
+<p>Below the totals, the match depends on whether the guide covers the type of firm. It defines the costs and loans of banks, which match in 77% to 86% of firm-years. It says little about the costs of brokers and insurers, and <code>cogs</code> matches in 7% and 17%. REITs show how much a rule can matter: without real estate, their capital expenditures are zero, which matches Compustat in 82% of firm-years. Debt matches in less than half of the firm-years for all four types.</p>
 </section>
 <section id="what-to-keep-in-mind" class="level2">
 <h2 class="anchored" data-anchor-id="what-to-keep-in-mind">What to keep in mind</h2>

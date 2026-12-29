@@ -67,8 +67,8 @@ The top of [`prepare_sec_financials.py`](https://github.com/tidy-finance/blog/bl
 | `form`, `accession_no`, `filing_date` | Source filing |
 | `curcd` | Currency |
 | `sale` | Sales, without equity income, interest income, gains, and other income (pp. 262–264), and without excise taxes for tobacco, liquor, oil, and rubber companies (p. 263) |
-| `cogs` | Cost of goods sold, without depreciation (p. 54). Includes operating costs without a line of their own (p. 53), and all operating costs if a firm shows no breakdown (p. 52) or is a utility (p. 271) |
-| `xsga` | Selling, general, and administrative expenses, including research, advertising, and bad debt, and other operating costs if a firm only shows the cost of goods sold (p. 270). Holds all operating costs if a firm has no sales (p. 52). Empty for utilities (p. 271) |
+| `cogs` | Cost of goods sold, without depreciation (p. 54). Includes operating costs without a line of their own (p. 53), and all operating costs if a firm shows no breakdown (p. 52) or is a utility (p. 271). Empty if a firm with sales shows neither the cost of goods sold nor its total costs (S&P, 2007, p. 45) |
+| `xsga` | Selling, general, and administrative expenses, including research, advertising, and bad debt, and other operating costs if a firm only shows the cost of goods sold (p. 270). Holds all operating costs if a firm has no sales (p. 52). Empty if a firm shows no breakdown (p. 52) and for utilities (p. 271) |
 | `xopr` | Operating costs, `cogs + xsga` (p. 184), without special items (p. 282) and nonoperating items (p. 179) |
 | `xrd` | Research and development expenses, including purchased research (p. 235). Empty, and not zero, if a firm reports none (S&P and WRDS, 2026, p. 2). Empty for utilities (p. 235) |
 | `oiadp` | Operating income after depreciation, `sale - xopr - dp` (p. 184) |
@@ -121,7 +121,7 @@ Share of firm-years that differ by at most 1%, for 4,646 non-financial firms fro
 | `xopr`, `idit` | 63% to 68% |
 | `aoloch`, `cogs`, `xsga`, `oiadp` | 51% to 58% |
 
-`xopr` is within 5% for 88% of firm-years, compared to 72% for `cogs` and 73% for `xsga`. For firms with positive equity, operating profitability, `(sale - xopr - xint) / seq`, has a rank correlation of 0.96 with the same ratio from Compustat.
+`xopr` is within 5% for 88% of firm-years, compared to 73% for both `cogs` and `xsga`. For firms with positive equity, operating profitability, `(sale - xopr - xint) / seq`, has a rank correlation of 0.97 with the same ratio from Compustat.
 
 The same share for 1,355 financial US firms:
 
@@ -132,7 +132,7 @@ The same share for 1,355 financial US firms:
 | `ni` | 98% | 98% | 99% | 92% |
 | `sale` | 80% | 76% | 84% | 61% |
 | `capx` | 90% | 79% | 69% | 82% |
-| `cogs` | 82% | 3% | 11% | 20% |
+| `cogs` | 82% | 7% | 17% | 21% |
 | `dltt` | 13% | 41% | 48% | 40% |
 | `dlc` | 26% | 21% | 41% | 30% |
 

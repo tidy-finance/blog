@@ -44,7 +44,8 @@ Main definitions, with pages of the Compustat User's Guide 2003 unless stated ot
           liquor, oil, and rubber companies (p. 263)
   cogs    Excludes depreciation, amortization, and excise taxes (p. 54). Holds all
           operating costs of firms that do not break them down (p. 52), and otherwise
-          the costs without a line of their own (pp. 52-53)
+          the costs without a line of their own (pp. 52-53). Empty if a firm with sales
+          shows neither the cost of goods sold nor its total costs (S&P 2007, p. 45)
   xsga    Includes research and development, exploration, advertising, bad debt, legal
           expenses, etc. (p. 270), and all other operating costs if a firm only shows
           the cost of goods sold (p. 270). Holds all operating costs of firms without
@@ -2221,7 +2222,7 @@ def derive_items(df):
     cogs=pl.when(pl.col("cogs_reported").is_not_null()).then(
       pl.max_horizontal(pl.col("cogs_reported") - pl.col("hidden"), pl.lit(0.0))
     ),
-    xsga=pl.when(pl.col("cogs_reported") > 0).then(
+    xsga=pl.when((pl.col("cogs_reported") > 0) & pl.col("xsga").is_not_null()).then(
       pl.max_horizontal(
         pl.col("xsga")
         - pl.max_horizontal(pl.col("hidden") - pl.col("cogs_reported"), pl.lit(0.0)),
@@ -2247,12 +2248,17 @@ def derive_items(df):
     xsga=pl.when(all_xsga).then(pl.col("xopr"))
     .when(pl.col("xsga_reported").is_null() & (pl.col("cogs") > 0) & (pl.col("rest") > 0))
     .then(pl.col("xopr") - pl.col("cogs"))
-    .when(pl.col("cogs").is_null()).then(pl.min_horizontal("xsga", "xopr"))
+    .when(pl.col("cogs").is_null() & pl.col("xsga").is_not_null())
+    .then(pl.min_horizontal("xsga", "xopr"))
     .otherwise(pl.col("xsga")),
     cogs=pl.when(all_xsga).then(0.0).otherwise(pl.col("cogs")),
   ).with_columns(
+    # Clipping keeps missing values: without total costs, cogs is unknown if a firm has sales
     cogs=pl.when(pl.col("cogs").is_null() | (pl.col("xopr") > pl.col("cogs") + zero("xsga")))
-    .then(pl.max_horizontal(pl.col("xopr") - zero("xsga"), pl.lit(0.0))).otherwise(pl.col("cogs")),
+    .then(pl.coalesce(
+      (pl.col("xopr") - zero("xsga")).clip(lower_bound=0.0),
+      pl.when(~financial & (pl.col("sale") == 0)).then(0.0),
+    )).otherwise(pl.col("cogs")),
     xsga=pl.when(pl.col("cogs").is_not_null() & (pl.col("xopr") >= pl.col("cogs"))
     & (pl.col("xopr") < pl.col("cogs") + zero("xsga"))).then(pl.col("xopr") - pl.col("cogs")).otherwise(pl.col("xsga")),
   ).with_columns(
